@@ -71,7 +71,7 @@ import { ContactService } from '../../core/services/contact.service';
                 </div>
               </div>
 
-              <div class="flex gap-7 mt-12 max-md:justify-center">
+              <div class="flex items-center gap-7 mt-12 max-md:justify-center">
                 @for (social of socials; track social.name) {
                   <div
                     class="relative group"
@@ -141,6 +141,27 @@ import { ContactService } from '../../core/services/contact.service';
                     </a>
                   </div>
                 }
+
+                <!-- Same CV as the hero button, for visitors who reach the end of the page -->
+                <a
+                  href="Youssef-Ezzat.pdf"
+                  download="Youssef-Ezzat-CV.pdf"
+                  class="inline-flex items-center gap-2 h-10 px-4 rounded-full
+                          border border-primary-600/30 text-primary-600 dark:text-primary-400
+                          text-sm font-medium
+                          hover:bg-primary-600/10 hover:-translate-y-1
+                          transition-all duration-300"
+                >
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
+                    ></path>
+                  </svg>
+                  Download CV
+                </a>
               </div>
             </div>
 
