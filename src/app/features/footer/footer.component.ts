@@ -9,7 +9,7 @@ import { CommonModule } from '@angular/common';
     <footer class="py-12 border-t border-border-main">
       <div class="container mx-auto px-6">
         <div class="flex flex-col md:flex-row justify-center items-center gap-9">
-          <div class="text-2xl font-serif font-bold">
+          <div class="text-2xl font-display font-bold">
             <p class=" text-xl">
               © {{ currentYear }}
               <!-- Youssef -->

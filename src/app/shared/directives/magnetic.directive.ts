@@ -1,26 +1,43 @@
-import { Directive, ElementRef, HostListener, Input, Renderer2 } from '@angular/core';
+import { Directive, ElementRef, Input, NgZone, OnDestroy, OnInit, inject } from '@angular/core';
 
 @Directive({
   selector: '[appMagnetic]',
   standalone: true
 })
-export class MagneticDirective {
+export class MagneticDirective implements OnInit, OnDestroy {
   @Input() appMagnetic = 0.3; // Strength factor
 
-  constructor(private el: ElementRef, private renderer: Renderer2) {}
+  private el = inject(ElementRef<HTMLElement>);
+  private ngZone = inject(NgZone);
+  private cleanup: (() => void) | null = null;
 
-  @HostListener('mousemove', ['$event'])
-  onMouseMove(e: MouseEvent) {
-    const rect = this.el.nativeElement.getBoundingClientRect();
-    const x = e.clientX - rect.left - rect.width / 2;
-    const y = e.clientY - rect.top - rect.height / 2;
+  ngOnInit() {
+    if (typeof window === 'undefined') return;
+    // Only for a real mouse, and never when the visitor asked for less motion.
+    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-    this.renderer.setStyle(this.el.nativeElement, 'transform', 
-      `translate(${x * this.appMagnetic}px, ${y * this.appMagnetic}px)`);
+    const node: HTMLElement = this.el.nativeElement;
+    const onMove = (e: MouseEvent) => {
+      const rect = node.getBoundingClientRect();
+      const x = e.clientX - rect.left - rect.width / 2;
+      const y = e.clientY - rect.top - rect.height / 2;
+      node.style.transform = `translate(${x * this.appMagnetic}px, ${y * this.appMagnetic}px)`;
+    };
+    const onLeave = () => (node.style.transform = 'translate(0px, 0px)');
+
+    // Pure visual effect: keep it outside Angular so mouse moves don't run change detection.
+    this.ngZone.runOutsideAngular(() => {
+      node.addEventListener('mousemove', onMove);
+      node.addEventListener('mouseleave', onLeave);
+    });
+    this.cleanup = () => {
+      node.removeEventListener('mousemove', onMove);
+      node.removeEventListener('mouseleave', onLeave);
+    };
   }
 
-  @HostListener('mouseleave')
-  onMouseLeave() {
-    this.renderer.setStyle(this.el.nativeElement, 'transform', 'translate(0px, 0px)');
+  ngOnDestroy() {
+    this.cleanup?.();
   }
 }

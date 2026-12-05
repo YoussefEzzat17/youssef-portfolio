@@ -34,13 +34,13 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
                 >
                   @switch (item.iconType) {
                     @case ('work') {
-                      <img src="work.png" alt="Work" class="w-7 h-7" />
+                      <img src="img/work.webp" alt="" width="28" height="28" class="w-7 h-7" />
                     }
                     @case ('programming') {
-                      <img src="programming.png" alt="Code" class="w-7 h-7" />
+                      <img src="img/programming.webp" alt="" width="28" height="28" class="w-7 h-7" />
                     }
                     @case ('graduated') {
-                      <img src="graduated.png" alt="Education" class="w-7 h-7" />
+                      <img src="img/graduated.webp" alt="" width="28" height="28" class="w-7 h-7" />
                     }
                   }
                 </div>
@@ -54,7 +54,7 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
                     class="p-8 bg-bg-card border border-border-main rounded-3xl hover:border-primary-500/30 transition-colors"
                   >
                     <span
-                      class="text-xs font-bold uppercase tracking-widest text-primary-600 mb-2 block"
+                      class="text-xs font-bold uppercase tracking-widest text-primary-600 dark:text-primary-400 mb-2 block"
                       >{{ item.date }}</span
                     >
                     <h3 class="text-xl font-display mb-1">{{ item.title }}</h3>
@@ -68,7 +68,9 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
                         <a
                           [href]="item.certificateLink"
                           target="_blank"
-                          class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-primary-600 dark:text-primary-400 hover:text-primary-700 dark:hover:text-primary-300 transition-colors duration-300 group"
+                          rel="noopener"
+                          [attr.aria-label]="'View certificate for ' + item.title + ' (opens in a new tab)'"
+                          class="inline-flex items-center gap-2 py-2 text-xs font-bold uppercase tracking-widest text-primary-600 dark:text-primary-400 hover:text-primary-700 dark:hover:text-primary-300 transition-colors duration-300 group"
                         >
                           View Certificate
                           <svg

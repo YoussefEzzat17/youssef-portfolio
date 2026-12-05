@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter } from '@angular/core';
+import { Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MagneticDirective } from '../../directives/magnetic.directive';
 
@@ -9,8 +9,8 @@ import { MagneticDirective } from '../../directives/magnetic.directive';
   template: `
     <button
       [class]="classes"
+      [type]="type"
       [disabled]="disabled"
-      (click)="onClick($event)"
       [appMagnetic]="magneticStrength"
     >
       <ng-content></ng-content>
@@ -25,10 +25,12 @@ export class ButtonComponent {
   @Input() className = '';
   @Input() magneticStrength = 0.2;
 
-  @Output() click = new EventEmitter<MouseEvent>();
+  // No click output: a native click already bubbles to the host, so (click) on
+  // <app-button> works and an extra emit would run the handler twice.
+  @Input() type: 'button' | 'submit' = 'button';
 
   get classes() {
-    const base = 'inline-flex items-center justify-center rounded-full font-medium transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none active:scale-95 w-full sm:w-auto';
+    const base = 'inline-flex items-center justify-center rounded-full font-medium transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:ring-offset-bg-main disabled:opacity-50 disabled:pointer-events-none active:scale-95 w-full sm:w-auto';
     
     const variants = {
       primary: 'bg-primary-600 text-white hover:bg-primary-700 shadow-lg shadow-primary-600/20',
@@ -44,11 +46,5 @@ export class ButtonComponent {
     };
 
     return `${base} ${variants[this.variant]} ${sizes[this.size]} ${this.className}`;
-  }
-
-  onClick(event: MouseEvent) {
-    if (!this.disabled) {
-      this.click.emit(event);
-    }
   }
 }

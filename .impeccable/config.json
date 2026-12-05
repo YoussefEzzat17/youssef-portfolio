@@ -1,0 +1,44 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "gradient-text",
+        "value": "*",
+        "files": [
+          "src/app/features/hero/hero.component.ts"
+        ],
+        "createdAt": "2026-12-05T13:15:37.301Z",
+        "reason": "user confirmed: keep the original UI look unchanged, only formatting/UX fixes (chat 2026-12-05)"
+      },
+      {
+        "rule": "gradient-text",
+        "value": "*",
+        "files": [
+          "src/app/features/skills/skills.component.ts"
+        ],
+        "createdAt": "2026-12-05T13:15:37.314Z",
+        "reason": "user confirmed: keep the original UI look unchanged, only formatting/UX fixes (chat 2026-12-05)"
+      },
+      {
+        "rule": "gradient-text",
+        "value": "*",
+        "files": [
+          "src/app/features/projects/projects.component.ts"
+        ],
+        "createdAt": "2026-12-05T13:15:37.326Z",
+        "reason": "user confirmed: keep the original UI look unchanged, only formatting/UX fixes (chat 2026-12-05)"
+      },
+      {
+        "rule": "gradient-text",
+        "value": "*",
+        "files": [
+          "src/app/features/about/about.component.ts"
+        ],
+        "createdAt": "2026-12-05T13:15:37.338Z",
+        "reason": "user confirmed: keep the original UI look unchanged, only formatting/UX fixes (chat 2026-12-05)"
+      }
+    ]
+  }
+}

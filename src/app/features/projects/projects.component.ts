@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, HostListener, inject, signal } from '@angular/core';
+import { Component, computed, ElementRef, HostListener, inject, NgZone, OnDestroy, signal, viewChild } from '@angular/core';
 
 import { Project } from '../../core/models/project.model';
 import { ThemeService } from '../../core/services/theme.service';
@@ -17,9 +17,10 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
     >
       <!-- Left Navigation Button (Pushed to Viewport Edge) -->
       <button
+        type="button"
         (click)="prevProject()"
         class="absolute max-md:hidden left-4 lg:left-8 top-1/2 -translate-y-1/2 z-50 p-4 rounded-full border border-gray-200/80 dark:border-white/10 bg-white/70 dark:bg-[#0a0a1a]/70 hover:bg-white dark:hover:bg-[#121226] text-gray-800 dark:text-white hover:text-primary-600 dark:hover:text-primary-400 hover:border-primary-500/50 dark:hover:border-primary-500/50 shadow-md hover:shadow-lg shadow-primary-500/5 hover:shadow-primary-500/15 dark:shadow-primary-500/10 dark:hover:shadow-primary-500/30 hover:scale-105 active:scale-95 transition-all duration-300 backdrop-blur-md"
-        aria-label="Previous Project"
+        aria-label="Previous project"
       >
         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path
@@ -33,9 +34,10 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
 
       <!-- Right Navigation Button (Pushed to Viewport Edge) -->
       <button
+        type="button"
         (click)="nextProject()"
         class="absolute max-md:hidden right-4 lg:right-8 top-1/2 -translate-y-1/2 z-50 p-4 rounded-full border border-gray-200/80 dark:border-white/10 bg-white/70 dark:bg-[#0a0a1a]/70 hover:bg-white dark:hover:bg-[#121226] text-gray-800 dark:text-white hover:text-primary-600 dark:hover:text-primary-400 hover:border-primary-500/50 dark:hover:border-primary-500/50 shadow-md hover:shadow-lg shadow-primary-500/5 hover:shadow-primary-500/15 dark:shadow-primary-500/10 dark:hover:shadow-primary-500/30 hover:scale-105 active:scale-95 transition-all duration-300 backdrop-blur-md"
-        aria-label="Next Project"
+        aria-label="Next project"
       >
         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path
@@ -60,8 +62,8 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
             [delay]="100"
             class="text-gray-600 dark:text-gray-400 max-w-2xl mx-auto text-base transition-colors duration-700"
           >
-            A premium collection of high-performance web applications and immersive digital
-            experiences.
+            Selected projects, from Angular and React apps to a UI/UX case study. Use the arrows,
+            swipe, or click a card to see the details.
           </p>
         </div>
 
@@ -72,6 +74,9 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
             #carouselContainer
             class="relative h-[540px] w-full touch-pan-y select-none"
             style="perspective: 1000px;"
+            role="region"
+            aria-roledescription="carousel"
+            aria-label="Featured projects"
             (pointerdown)="onPointerDown($event)"
             (mousemove)="onMouseMove($event)"
             (mouseleave)="onMouseLeave()"
@@ -86,9 +91,15 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
             >
               @for (project of projects; track project.id; let i = $index) {
                 <div
-                  class="absolute top-0 left-1/2 w-full max-w-[280px] md:max-w-[330px] h-full -translate-x-1/2 transition-all duration-[900ms] ease-[cubic-bezier(0.25,0.8,0.25,1)] cursor-pointer group"
+                  class="absolute top-0 left-1/2 w-full max-w-[280px] md:max-w-[330px] h-full -translate-x-1/2 transition-all duration-[900ms] ease-[cubic-bezier(0.25,0.8,0.25,1)] cursor-pointer group rounded-[2rem] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-4 focus-visible:ring-offset-bg-main"
                   [style]="getCardStyle(i)"
+                  role="button"
+                  tabindex="0"
+                  [attr.aria-label]="(activeIndex() === i ? 'Open details for ' : 'Show ') + project.title"
+                  [attr.aria-current]="activeIndex() === i ? 'true' : null"
                   (click)="onCardClick(i)"
+                  (keydown.enter)="onCardClick(i)"
+                  (keydown.space)="$event.preventDefault(); onCardClick(i)"
                   (mouseenter)="onCardHover(i)"
                   (mouseleave)="hoveredCardIndex.set(null)"
                 >
@@ -110,8 +121,14 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
                         class="absolute inset-0 bg-gradient-to-t from-primary-400 via-transparent to-transparent dark:from-[#0a0a1a] z-10"
                       ></div>
                       <img
-                        [src]="project.image"
-                        [alt]="project.title"
+                        [src]="'img/' + project.image + '-640.webp'"
+                        [attr.srcset]="'img/' + project.image + '-640.webp 640w, img/' + project.image + '-1280.webp 1280w'"
+                        sizes="330px"
+                        [width]="project.imageWidth"
+                        [height]="project.imageHeight"
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
                         class="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105"
                       />
 
@@ -159,14 +176,14 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
                       <div class="flex flex-wrap gap-2 mb-3">
                         @for (tag of project.tags.slice(0, 3); track tag) {
                           <span
-                            class="project-tag text-[10px] uppercase tracking-widest font-bold px-3 py-1.5 rounded-full backdrop-blur-md transition-colors duration-300"
+                            class="project-tag text-[11px] uppercase tracking-wider font-bold px-3 py-1.5 rounded-full backdrop-blur-md transition-colors duration-300"
                           >
                             {{ tag }}
                           </span>
                         }
                         @if (project.tags.length > 3) {
                           <span
-                            class="text-[10px] uppercase tracking-widest font-bold px-3 py-1.5 rounded-full bg-gray-100 text-gray-500 border border-gray-200 dark:bg-white/5 dark:text-gray-400 dark:border-white/10"
+                            class="text-[11px] uppercase tracking-wider font-bold px-3 py-1.5 rounded-full bg-gray-100 text-gray-500 border border-gray-200 dark:bg-white/5 dark:text-gray-400 dark:border-white/10"
                           >
                             +{{ project.tags.length - 3 }}
                           </span>
@@ -193,7 +210,7 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
                           className="!w-full !px-4 font-bold shadow-md hover:scale-105 active:scale-95 transition-all duration-300"
                           (click)="$event.stopPropagation(); openLink(project.demo)"
                         >
-                          {{ project.title.includes('Redesign') ? 'Figma' : 'Live Demo' }}
+                          {{ project.demoLabel }}
                         </app-button>
                         <app-button
                           variant="outline"
@@ -202,7 +219,7 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
                           className="!w-full !px-4 font-bold hover:scale-105 active:scale-95 transition-all duration-300"
                           (click)="$event.stopPropagation(); openLink(project.github)"
                         >
-                          {{ project.title.includes('Redesign') ? 'Behance' : 'GitHub' }}
+                          {{ project.sourceLabel }}
                         </app-button>
                       </div>
                     </div>
@@ -222,21 +239,27 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
 
         <!-- Pagination / Indicator Dots -->
         <div
-          class="flex justify-center items-center gap-4 mt-10 z-20 relative"
+          class="flex justify-center items-center gap-2 mt-10 z-20 relative"
           appReveal
           [delay]="300"
         >
           @for (project of projects; track project.id; let i = $index) {
             <button
+              type="button"
               (click)="activeIndex.set(i)"
-              class="h-2.5 rounded-full transition-all duration-500 focus:outline-none"
-              [class]="
-                i === activeIndex()
-                  ? 'w-10 bg-primary-600 dark:bg-primary-500 shadow-[0_0_8px_var(--primary-600)] dark:shadow-[0_0_12px_var(--primary-500)]'
-                  : 'w-2.5 bg-black/10 dark:bg-white/20 hover:bg-black/20 dark:hover:bg-white/40'
-              "
-              [attr.aria-label]="'Go to project ' + (i + 1)"
-            ></button>
+              class="group/dot flex items-center justify-center h-8 px-1 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+              [attr.aria-label]="'Go to ' + project.title"
+              [attr.aria-current]="i === activeIndex() ? 'true' : null"
+            >
+              <span
+                class="block h-2.5 rounded-full transition-all duration-500"
+                [class]="
+                  i === activeIndex()
+                    ? 'w-10 bg-primary-600 dark:bg-primary-500'
+                    : 'w-2.5 bg-black/20 dark:bg-white/30 group-hover/dot:bg-black/30 dark:group-hover/dot:bg-white/50'
+                "
+              ></span>
+            </button>
           }
         </div>
       </div>
@@ -249,11 +272,17 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
         >
           <!-- Modal Container -->
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="project-dialog-title"
+            (keydown)="trapFocus($event)"
             class="relative w-full max-w-4xl max-h-[85vh] overflow-y-auto rounded-[2rem] bg-white dark:bg-[#0f172a] backdrop-blur-2xl border border-gray-200 dark:border-white/10 shadow-2xl p-6 md:p-10 flex flex-col md:grid md:grid-cols-12 gap-8 animate-modal-content"
             (click)="$event.stopPropagation()"
           >
             <!-- Close Button -->
             <button
+              #dialogClose
+              type="button"
               (click)="closeProjectDetails()"
               class="absolute top-4 right-4 z-[110] p-2.5 rounded-full border border-gray-200/80 dark:border-white/10 bg-white/80 dark:bg-[#0a0a1a]/80 hover:bg-red-50 dark:hover:bg-red-950/20 text-gray-500 dark:text-gray-400 hover:text-red-600 dark:hover:text-red-400 hover:border-red-200 dark:hover:border-red-500/30 transition-all duration-300 shadow-sm"
               aria-label="Close details"
@@ -274,16 +303,18 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
                 class="relative rounded-2xl overflow-hidden border border-gray-200/50 dark:border-white/10 modal-image-container aspect-video md:aspect-[4/3] bg-gray-100 dark:bg-black/30"
               >
                 <img
-                  [src]="project.image"
-                  [alt]="project.title"
+                  [src]="'img/' + project.image + '-640.webp'"
+                  [attr.srcset]="'img/' + project.image + '-640.webp 640w, img/' + project.image + '-1280.webp 1280w'"
+                  sizes="(max-width: 768px) 90vw, 360px"
+                  [width]="project.imageWidth"
+                  [height]="project.imageHeight"
+                  [alt]="project.title + ' screenshot'"
                   class="w-full h-full object-cover"
                 />
                 <div
-                  class="absolute top-4 left-4 flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest bg-gray-900/70 dark:bg-black/60 text-white backdrop-blur-md border border-white/20 shadow-lg"
+                  class="absolute bottom-3 left-3 flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-gray-900/70 dark:bg-black/60 text-white backdrop-blur-md border border-white/20 shadow-lg"
                 >
-                  <span
-                    class="w-1.5 h-1.5 rounded-full bg-primary-400 shadow-[0_0_8px_var(--primary-400)] animate-pulse"
-                  ></span>
+                  <span class="w-1.5 h-1.5 rounded-full bg-primary-400" aria-hidden="true"></span>
                   {{ project.category }}
                 </div>
               </div>
@@ -297,7 +328,7 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
                   className="!w-full !px-4 font-bold shadow-lg hover:scale-[1.02] active:scale-95 transition-all duration-300 py-3"
                   (click)="openLink(project.demo)"
                 >
-                  {{ project.title.includes('Redesign') ? 'Figma' : 'Visit Live Site' }}
+                  {{ project.demoLabel }}
                 </app-button>
                 <app-button
                   variant="outline"
@@ -306,7 +337,7 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
                   className="!w-full !px-4 font-bold hover:scale-[1.02] active:scale-95 transition-all duration-300 py-3"
                   (click)="openLink(project.github)"
                 >
-                  {{ project.title.includes('Redesign') ? 'Behance' : 'Source Code' }}
+                  {{ project.sourceLabel }}
                 </app-button>
               </div>
             </div>
@@ -315,6 +346,7 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
             <div class="md:col-span-7 flex flex-col gap-6 justify-center">
               <div>
                 <h3
+                  id="project-dialog-title"
                   class="text-3xl md:text-4xl font-extrabold text-gray-900 dark:text-white mb-2 leading-tight"
                 >
                   {{ project.title }}
@@ -371,7 +403,7 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
                 <div class="flex flex-wrap gap-2">
                   @for (tag of project.tags; track tag) {
                     <span
-                      class="project-tag text-[10px] uppercase tracking-widest font-bold px-3 py-1.5 rounded-full backdrop-blur-md"
+                      class="project-tag text-[11px] uppercase tracking-wider font-bold px-3 py-1.5 rounded-full backdrop-blur-md"
                     >
                       {{ tag }}
                     </span>
@@ -386,8 +418,13 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
   `,
   styles: [],
 })
-export class ProjectsComponent {
+export class ProjectsComponent implements OnDestroy {
   public themeService = inject(ThemeService);
+  private host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private ngZone = inject(NgZone);
+  private dialogClose = viewChild<ElementRef<HTMLButtonElement>>('dialogClose');
+  private returnFocusTo: HTMLElement | null = null;
+  private removeDragListeners: (() => void) | null = null;
   activeIndex = signal(2); // Start with third project (middle of 5) active
   hoveredCardIndex = signal<number | null>(null);
   isHoveringContainer = signal(false);
@@ -420,8 +457,12 @@ export class ProjectsComponent {
         'A delightful recipes hub and food discovery web application built to help users browse, save, and learn new cooking secrets.',
       detailedDescription:
         'A sleek client application optimized for fast delivery. It queries recipe databases to display complete ingredient listings, nutritional metrics, and preparation steps in a gorgeous CSS grid layout.',
-      category: 'Other',
-      image: 'Yummy1.png',
+      category: 'JavaScript',
+      image: 'yummy',
+      imageWidth: 1280,
+      imageHeight: 647,
+      demoLabel: 'Live Demo',
+      sourceLabel: 'GitHub',
       tags: ['HTML5', 'CSS3', 'JavaScript', 'jQuery', 'Bootstrap'],
       github: 'https://github.com/YoussefEzzat17/Yummy',
       demo: 'https://youssefezzat17.github.io/Yummy/',
@@ -441,7 +482,11 @@ export class ProjectsComponent {
       detailedDescription:
         'A reactive single-page app designed to query, index, and preview movies, series, and cast details. It leverages Context API for state management, beautiful CSS animations, and full page pagination overlays.',
       category: 'React',
-      image: 'Movie2.png',
+      image: 'movie-app',
+      imageWidth: 1280,
+      imageHeight: 655,
+      demoLabel: 'Live Demo',
+      sourceLabel: 'GitHub',
       tags: ['React', 'React Router', 'Context API', 'Bootstrap', 'Animations'],
       github: 'https://github.com/YoussefEzzat17/React-Movie',
       demo: 'https://moviereactsite.netlify.app/',
@@ -461,7 +506,11 @@ export class ProjectsComponent {
       detailedDescription:
         'An interactive learning platform that teaches core Angular concepts through live, editable pages instead of slides. Built with modern Angular only: standalone components, signals, new control flow, and signal inputs, with a movie demo app that combines several concepts in one real feature.',
       category: 'Angular',
-      image: 'AngularLab.png',
+      image: 'angular-lab',
+      imageWidth: 1280,
+      imageHeight: 800,
+      demoLabel: 'Live Demo',
+      sourceLabel: 'GitHub',
       tags: ['Angular 20', 'TypeScript', 'Signals', 'RxJS', 'Tailwind CSS'],
       github: 'https://github.com/YoussefEzzat17/angular-lab',
       demo: 'https://youssefezzat17.github.io/angular-lab/',
@@ -480,8 +529,12 @@ export class ProjectsComponent {
         'A modern dashboard to track warehouse inventory, manage store items with full-scale CRUD capabilities, and handle custom errors.',
       detailedDescription:
         'An advanced single-page application built on Vue.js to monitor stock levels, compute warehouse valuations, and process store items. Features deep integration of Vuex global state management and Vue Router navigation.',
-      category: 'Other',
-      image: 'VueStock.jpeg',
+      category: 'Vue',
+      image: 'vuestock',
+      imageWidth: 1280,
+      imageHeight: 656,
+      demoLabel: 'Demo Video',
+      sourceLabel: 'GitHub',
       tags: ['Vue.js', 'Vuex', 'Vue Router', 'Axios', 'Bootstrap'],
       github: 'https://github.com/YoussefEzzat17/Vue-CRUD-Operations',
       demo: 'https://www.linkedin.com/posts/youssef-ezzat17_vuejs-vuex-compositionapi-activity-7317935274297061377-5b4N/',
@@ -500,8 +553,12 @@ export class ProjectsComponent {
         'A professional, human-centered UI/UX redesign project targeting modern healthcare websites, optimized for patient empathy and streamlined appointment flows.',
       detailedDescription:
         'This project involved comprehensive user research, customer journey mapping, wireframing, high-fidelity UI design, and interactive prototyping. The goal was to redesign a hospital portal, reducing friction for booking doctor consultations and accessing medical records.',
-      category: 'Other',
-      image: 'Hospital.jpeg',
+      category: 'UI/UX',
+      image: 'hospital-redesign',
+      imageWidth: 1280,
+      imageHeight: 726,
+      demoLabel: 'Figma',
+      sourceLabel: 'Behance',
       tags: ['Figma', 'UX Research', 'UI Design', 'Prototyping'],
       github: 'https://www.behance.net/gallery/220263923/Hospital-Project',
       demo: 'https://www.figma.com/proto/NofYo1GWErsFTm9x524BI7/Hospital?node-id=293-855',
@@ -515,6 +572,13 @@ export class ProjectsComponent {
     },
   ];
 
+  ngOnDestroy() {
+    this.removeDragListeners?.();
+    if (this.selectedProject() && typeof document !== 'undefined') {
+      document.body.style.overflow = '';
+    }
+  }
+
   @HostListener('window:keydown', ['$event'])
   handleKeyboardEvent(event: KeyboardEvent) {
     if (this.selectedProject()) {
@@ -523,11 +587,22 @@ export class ProjectsComponent {
       }
       return; // Freeze carousel interactions when modal is open
     }
+    const target = event.target instanceof Element ? event.target : null;
+    const typing = !!target?.closest('input, textarea, select, [contenteditable="true"]');
+    if (typing || !this.isOnScreen() || event.altKey || event.ctrlKey || event.metaKey) return;
     if (event.key === 'ArrowRight') {
       this.nextProject();
     } else if (event.key === 'ArrowLeft') {
       this.prevProject();
     }
+  }
+
+  /** Arrow keys only steer the carousel while the section fills a good part of the screen. */
+  private isOnScreen(): boolean {
+    const section = this.host.nativeElement.querySelector('section');
+    if (!section) return false;
+    const rect = section.getBoundingClientRect();
+    return rect.top < window.innerHeight * 0.6 && rect.bottom > window.innerHeight * 0.4;
   }
 
   onPointerDown(event: PointerEvent) {
@@ -544,6 +619,22 @@ export class ProjectsComponent {
     this.dragOffset.set(0);
     this.startX = event.clientX;
     this.startY = event.clientY;
+
+    // Listen to the window only for the length of a drag, not for every mouse move on the page.
+    const move = (e: PointerEvent) => this.ngZone.run(() => this.handlePointerMove(e));
+    const end = () => this.ngZone.run(() => this.handlePointerEnd());
+    this.removeDragListeners?.();
+    this.ngZone.runOutsideAngular(() => {
+      window.addEventListener('pointermove', move);
+      window.addEventListener('pointerup', end);
+      window.addEventListener('pointercancel', end);
+    });
+    this.removeDragListeners = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', end);
+      window.removeEventListener('pointercancel', end);
+      this.removeDragListeners = null;
+    };
   }
 
   handlePointerMove(event: PointerEvent) {
@@ -565,6 +656,7 @@ export class ProjectsComponent {
   }
 
   handlePointerEnd() {
+    this.removeDragListeners?.();
     if (!this.isPointerDown) return;
     this.isPointerDown = false;
 
@@ -592,27 +684,6 @@ export class ProjectsComponent {
 
     this.isDragging.set(false);
     this.dragOffset.set(0);
-  }
-
-  @HostListener('window:pointermove', ['$event'])
-  onWindowPointerMove(event: PointerEvent) {
-    if (this.isPointerDown) {
-      this.handlePointerMove(event);
-    }
-  }
-
-  @HostListener('window:pointerup', ['$event'])
-  onWindowPointerUp(event: PointerEvent) {
-    if (this.isPointerDown) {
-      this.handlePointerEnd();
-    }
-  }
-
-  @HostListener('window:pointercancel', ['$event'])
-  onWindowPointerCancel(event: PointerEvent) {
-    if (this.isPointerDown) {
-      this.handlePointerEnd();
-    }
   }
 
   containerTransform = computed(() => {
@@ -747,9 +818,11 @@ export class ProjectsComponent {
   }
 
   openProjectDetails(project: Project) {
+    this.returnFocusTo = typeof document !== 'undefined' ? (document.activeElement as HTMLElement) : null;
     this.selectedProject.set(project);
     if (typeof document !== 'undefined') {
       document.body.style.overflow = 'hidden';
+      setTimeout(() => this.dialogClose()?.nativeElement.focus());
     }
   }
 
@@ -757,12 +830,31 @@ export class ProjectsComponent {
     this.selectedProject.set(null);
     if (typeof document !== 'undefined') {
       document.body.style.overflow = '';
+      this.returnFocusTo?.focus();
+      this.returnFocusTo = null;
+    }
+  }
+
+  /** Keep Tab inside the open dialog. */
+  trapFocus(event: KeyboardEvent) {
+    if (event.key !== 'Tab') return;
+    const dialog = event.currentTarget as HTMLElement;
+    const focusable = dialog.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])');
+    if (!focusable.length) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
     }
   }
 
   openLink(url: string) {
     if (typeof window !== 'undefined' && url && url !== '#') {
-      window.open(url, '_blank');
+      window.open(url, '_blank', 'noopener');
     }
   }
 }

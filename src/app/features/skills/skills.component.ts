@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { AfterViewInit, Component, ElementRef, HostListener, NgZone, OnDestroy, OnInit, signal, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, NgZone, OnDestroy, OnInit, ViewChild } from '@angular/core';
 
 interface Skill {
   name: string;
@@ -18,7 +18,7 @@ interface Skill {
             My Skills
             <span
               class="text-transparent bg-clip-text bg-gradient-to-r from-primary-400 to-purple-400"
-              >& Techno</span
+              >&amp; Technologies</span
             >
           </h2>
           <p class="text-lg md:text-xl text-text-muted max-w-2xl mx-auto">
@@ -36,14 +36,17 @@ interface Skill {
         <div class="group flex overflow-hidden">
           <div #row1Ref class="flex w-max will-change-transform">
             @for (i of [1, 2, 3, 4]; track i) {
-              <div #row1Content class="flex shrink-0">
+              <div #row1Content class="flex shrink-0" [attr.aria-hidden]="i > 1 ? 'true' : null">
                 @for (skill of row1; track skill.name) {
                   <div
                     class="flex flex-col items-center justify-center gap-3 w-[140px] p-4 rounded-2xl hover:bg-white/5 transition-all duration-300 hover:scale-110 cursor-pointer"
                   >
                     <img
                       [src]="skill.icon"
-                      [alt]="skill.name"
+                      alt=""
+                      width="56"
+                      height="56"
+                      decoding="async"
                       class="w-14 h-14 drop-shadow-[0_0_15px_rgba(255,255,255,0.1)]"
                     />
                     <span class="text-sm font-medium text-text-muted">{{ skill.name }}</span>
@@ -58,14 +61,17 @@ interface Skill {
         <div class="group flex overflow-hidden">
           <div #row2Ref class="flex w-max will-change-transform">
             @for (i of [1, 2, 3, 4]; track i) {
-              <div #row2Content class="flex shrink-0">
+              <div #row2Content class="flex shrink-0" [attr.aria-hidden]="i > 1 ? 'true' : null">
                 @for (skill of row2; track skill.name) {
                   <div
                     class="flex flex-col items-center justify-center gap-3 w-[140px] p-4 rounded-2xl hover:bg-white/5 transition-all duration-300 hover:scale-110 cursor-pointer"
                   >
                     <img
                       [src]="skill.icon"
-                      [alt]="skill.name"
+                      alt=""
+                      width="56"
+                      height="56"
+                      decoding="async"
                       class="w-14 h-14 drop-shadow-[0_0_15px_rgba(255,255,255,0.1)]"
                     />
                     <span class="text-sm font-medium text-text-muted">{{ skill.name }}</span>
@@ -80,14 +86,17 @@ interface Skill {
         <div class="group flex overflow-hidden">
           <div #row3Ref class="flex w-max will-change-transform">
             @for (i of [1, 2, 3, 4]; track i) {
-              <div #row3Content class="flex shrink-0">
+              <div #row3Content class="flex shrink-0" [attr.aria-hidden]="i > 1 ? 'true' : null">
                 @for (skill of row3; track skill.name) {
                   <div
                     class="flex flex-col items-center justify-center gap-3 w-[140px] p-4 rounded-2xl hover:bg-white/5 transition-all duration-300 hover:scale-110 cursor-pointer"
                   >
                     <img
                       [src]="skill.icon"
-                      [alt]="skill.name"
+                      alt=""
+                      width="56"
+                      height="56"
+                      decoding="async"
                       class="w-14 h-14 drop-shadow-[0_0_15px_rgba(255,255,255,0.1)]"
                     />
                     <span class="text-sm font-medium text-text-muted">{{ skill.name }}</span>
@@ -111,13 +120,14 @@ export class SkillsComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('row2Content', { static: false }) row2Content!: ElementRef;
   @ViewChild('row3Content', { static: false }) row3Content!: ElementRef;
 
-  scrollDirection = signal<1 | -1>(-1); // -1 for scroll down (default), 1 for scroll up
-
   private direction = -1;
   private lastScrollY = 0;
   private ticking = false;
   private animationFrameId?: number;
   private initialized = false;
+  private running = false;
+  private widths = [0, 0, 0];
+  private cleanup: (() => void) | null = null;
 
   isHovered = [false, false, false];
 
@@ -130,117 +140,117 @@ export class SkillsComponent implements OnInit, AfterViewInit, OnDestroy {
   row1: Skill[] = [
     {
       name: 'Angular',
-      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/angular/angular-original.svg',
+      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/angular/angular-original.svg',
     },
     {
       name: 'React',
-      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/react/react-original.svg',
+      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/react/react-original.svg',
     },
     {
       name: 'Next.js',
-      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/nextjs/nextjs-original.svg',
+      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/nextjs/nextjs-original.svg',
     },
     {
       name: 'JavaScript',
-      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/javascript/javascript-original.svg',
+      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/javascript/javascript-original.svg',
     },
     {
       name: 'TypeScript',
-      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/typescript/typescript-original.svg',
+      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/typescript/typescript-original.svg',
     },
     {
       name: 'HTML5',
-      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/html5/html5-original.svg',
+      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/html5/html5-original.svg',
     },
     {
       name: 'CSS3',
-      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/css3/css3-original.svg',
+      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/css3/css3-original.svg',
     },
     {
       name: 'Tailwind',
-      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/tailwindcss/tailwindcss-original.svg',
+      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/tailwindcss/tailwindcss-original.svg',
     },
     {
       name: 'Bootstrap',
-      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/bootstrap/bootstrap-original.svg',
+      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/bootstrap/bootstrap-original.svg',
     },
     {
       name: 'Sass',
-      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/sass/sass-original.svg',
+      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/sass/sass-original.svg',
     },
   ];
 
   row2: Skill[] = [
     {
       name: 'Node.js',
-      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/nodejs/nodejs-original.svg',
+      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/nodejs/nodejs-original.svg',
     },
     {
       name: 'Express',
-      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/express/express-original.svg',
+      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/express/express-original.svg',
     },
     {
       name: 'Vite',
-      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/vite/vite-original.svg',
+      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/vite/vite-original.svg',
     },
     {
       name: 'Axios',
-      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/axios/axios-plain.svg',
+      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/axios/axios-plain.svg',
     },
     {
       name: 'Redux',
-      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/redux/redux-original.svg',
+      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/redux/redux-original.svg',
     },
     {
       name: 'Git',
-      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/git/git-original.svg',
+      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/git/git-original.svg',
     },
     {
       name: 'GitHub',
-      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/github/github-original.svg',
+      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/github/github-original.svg',
     },
     {
       name: 'Figma',
-      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/figma/figma-original.svg',
+      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/figma/figma-original.svg',
     },
     {
       name: 'NPM',
-      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/npm/npm-original-wordmark.svg',
+      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/npm/npm-original-wordmark.svg',
     },
   ];
 
   row3: Skill[] = [
     {
       name: 'MongoDB',
-      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/mongodb/mongodb-original.svg',
+      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/mongodb/mongodb-original.svg',
     },
     {
       name: 'PostgreSQL',
-      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/postgresql/postgresql-original.svg',
+      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/postgresql/postgresql-original.svg',
     },
     {
       name: 'MySQL',
-      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/mysql/mysql-original.svg',
+      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/mysql/mysql-original.svg',
     },
     {
       name: 'Webpack',
-      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/webpack/webpack-original.svg',
+      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/webpack/webpack-original.svg',
     },
     {
       name: 'Jest',
-      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/jest/jest-plain.svg',
+      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/jest/jest-plain.svg',
     },
     {
       name: 'Framer Motion',
-      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/framermotion/framermotion-original.svg',
+      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/framermotion/framermotion-original.svg',
     },
     {
       name: 'Postman',
-      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/postman/postman-original.svg',
+      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/postman/postman-original.svg',
     },
     {
       name: 'Jira',
-      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/jira/jira-original.svg',
+      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/jira/jira-original.svg',
     },
   ];
 
@@ -249,15 +259,50 @@ export class SkillsComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngAfterViewInit() {
+    if (typeof window === 'undefined') return;
+    // Respect reduced motion: the rows stay still and fully readable.
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
     this.ngZone.runOutsideAngular(() => {
-      this.animate();
+      const measure = () => {
+        this.widths = [
+          this.row1Content?.nativeElement.offsetWidth || 0,
+          this.row2Content?.nativeElement.offsetWidth || 0,
+          this.row3Content?.nativeElement.offsetWidth || 0,
+        ];
+      };
+      measure();
+
+      // Only animate while the section is on screen.
+      const section = this.row1Container.nativeElement.closest('section') as HTMLElement;
+      const observer = new IntersectionObserver(([entry]) => {
+        if (entry.isIntersecting && !this.running) {
+          this.running = true;
+          this.animationFrameId = requestAnimationFrame(this.animate);
+        } else if (!entry.isIntersecting && this.running) {
+          this.running = false;
+          cancelAnimationFrame(this.animationFrameId!);
+        }
+      });
+      observer.observe(section);
+
+      const onScroll = () => this.onScroll();
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('resize', measure, { passive: true });
+      this.cleanup = () => {
+        observer.disconnect();
+        window.removeEventListener('scroll', onScroll);
+        window.removeEventListener('resize', measure);
+      };
     });
   }
 
   ngOnDestroy() {
+    this.running = false;
     if (this.animationFrameId) {
       cancelAnimationFrame(this.animationFrameId);
     }
+    this.cleanup?.();
   }
 
   animate = () => {
@@ -265,9 +310,9 @@ export class SkillsComponent implements OnInit, AfterViewInit, OnDestroy {
     const speed2 = -0.9;
     const speed3 = 1;
 
-    const w1 = this.row1Content?.nativeElement.offsetWidth || 0;
-    const w2 = this.row2Content?.nativeElement.offsetWidth || 0;
-    const w3 = this.row3Content?.nativeElement.offsetWidth || 0;
+    if (!this.running) return;
+    // Widths are measured once and on resize; reading layout every frame is expensive.
+    const [w1, w2, w3] = this.widths;
 
     // Initialize positions to -width to guarantee content is rendered on both sides of the visible window
     if (w1 > 0 && !this.initialized) {
@@ -311,7 +356,6 @@ export class SkillsComponent implements OnInit, AfterViewInit, OnDestroy {
     return newPos;
   }
 
-  @HostListener('window:scroll')
   onScroll() {
     if (!this.ticking) {
       window.requestAnimationFrame(() => {
@@ -330,11 +374,9 @@ export class SkillsComponent implements OnInit, AfterViewInit, OnDestroy {
     if (currentScrollY > this.lastScrollY) {
       // Scrolling down
       this.direction = -1;
-      this.scrollDirection.set(-1);
     } else {
       // Scrolling up
       this.direction = 1;
-      this.scrollDirection.set(1);
     }
 
     this.lastScrollY = currentScrollY;

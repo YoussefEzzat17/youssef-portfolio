@@ -1,4 +1,4 @@
-import { Component, signal, OnInit, OnDestroy } from '@angular/core';
+import { Component, signal, OnInit, OnDestroy, NgZone, inject, viewChild, ElementRef, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ThemeService, ColorTheme } from '../../core/services/theme.service';
 
@@ -18,7 +18,7 @@ import { ThemeService, ColorTheme } from '../../core/services/theme.service';
     >
       <div class="container mx-auto px-6 flex items-center justify-between">
         <!-- Logo -->
-        <a href="#" class="text-2xl font-display font-bold group">
+        <a href="#" aria-label="Youssef Ezzat, back to top" class="text-2xl font-display font-bold group rounded-md">
           <div class="flex items-center font-bold text-2xl">
             <span class="animate-y text-primary-600 relative z-10">Y</span>
             <span class="animate-e text-gray-900 dark:text-white ml-[-2px] e-lean ps-1">E</span>
@@ -43,10 +43,13 @@ import { ThemeService, ColorTheme } from '../../core/services/theme.service';
         <!-- Actions -->
         <div class="flex items-center space-x-4">
           <!-- Color Themes -->
-          <div class="flex items-center bg-bg-card border border-border-main rounded-full p-1 space-x-1">
+          <div class="hidden sm:flex items-center bg-bg-card border border-border-main rounded-full p-1 space-x-1" role="group" aria-label="Accent color">
             @for (color of colors; track color.id) {
               <button
+                type="button"
                 (click)="themeService.setColorTheme(color.id)"
+                [attr.aria-label]="color.name + ' accent'"
+                [attr.aria-pressed]="themeService.colorTheme() === color.id"
                 [class]="'w-6 h-6 rounded-full transition-transform hover:scale-110 ' + color.bg"
                 [class.ring-2]="themeService.colorTheme() === color.id"
                 [class.ring-primary-600]="themeService.colorTheme() === color.id"
@@ -57,11 +60,13 @@ import { ThemeService, ColorTheme } from '../../core/services/theme.service';
 
           <!-- Dark Mode Toggle -->
           <button
+            type="button"
             (click)="themeService.toggleTheme()"
+            [attr.aria-label]="themeService.theme() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'"
             class="p-2 rounded-full hover:bg-bg-card border border-border-main transition-colors"
           >
             @if (themeService.theme() === 'dark') {
-              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
+              <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="4" />
                 <path d="M12 2v2" /><path d="M12 20v2" />
@@ -70,7 +75,7 @@ import { ThemeService, ColorTheme } from '../../core/services/theme.service';
                 <path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" />
               </svg>
             } @else {
-              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
+              <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
               </svg>
@@ -78,8 +83,15 @@ import { ThemeService, ColorTheme } from '../../core/services/theme.service';
           </button>
 
           <!-- Mobile Menu Toggle -->
-          <button class="md:hidden p-2" (click)="isMenuOpen.set(!isMenuOpen())">
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
+          <button
+            type="button"
+            class="md:hidden p-2 rounded-full"
+            aria-label="Open menu"
+            aria-controls="mobile-menu"
+            [attr.aria-expanded]="isMenuOpen()"
+            (click)="isMenuOpen.set(!isMenuOpen())"
+          >
+            <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
                  fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <line x1="4" x2="20" y1="12" y2="12" />
               <line x1="4" x2="20" y1="6" y2="6" />
@@ -100,18 +112,26 @@ import { ThemeService, ColorTheme } from '../../core/services/theme.service';
 
       <!-- Right Side Drawer -->
       <div
+        id="mobile-menu"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Menu"
+        (keydown.escape)="isMenuOpen.set(false)"
         class="fixed inset-y-0 right-0 w-64 sm:w-72 bg-bg-main/95 backdrop-blur-xl border-l border-white/10 dark:border-white/5 shadow-2xl z-[70] md:hidden flex flex-col slide-in-right"
       >
         <!-- Drawer Header -->
         <div class="flex items-center justify-between p-6 border-b border-gray-200/50 dark:border-white/10 mt-2">
-          <span class="font-bold text-sm tracking-[0.2em] uppercase text-white">
+          <span class="font-bold text-sm tracking-[0.2em] uppercase text-text-main">
                MENU
           </span>
           <button
+            #menuClose
+            type="button"
+            aria-label="Close menu"
             (click)="isMenuOpen.set(false)"
-            class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-white/10 text-white dark:text-gray-400 hover:text-primary-600 transition-colors"
+            class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-white/10 text-text-muted hover:text-primary-600 transition-colors"
           >
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
             </svg>
           </button>
@@ -123,7 +143,7 @@ import { ThemeService, ColorTheme } from '../../core/services/theme.service';
             <a
               [href]="link.path"
               (click)="isMenuOpen.set(false)"
-              class="mobile-nav-link text-white dark:text-text-main"
+              class="mobile-nav-link text-text-main"
               [class.mobile-nav-link--active]="activeSection() === link.id"
             >
               <span class="mobile-nav-link__bar"></span>
@@ -134,7 +154,21 @@ import { ThemeService, ColorTheme } from '../../core/services/theme.service';
 
         <!-- Drawer Footer -->
         <div class="p-6 border-t border-gray-200/50 dark:border-white/10">
-          <p class="text-xs text-gray-500 dark:text-gray-500 text-center tracking-widest uppercase">
+          <div class="flex items-center justify-center gap-2 mb-4" role="group" aria-label="Accent color">
+            @for (color of colors; track color.id) {
+              <button
+                type="button"
+                (click)="themeService.setColorTheme(color.id)"
+                [attr.aria-label]="color.name + ' accent'"
+                [attr.aria-pressed]="themeService.colorTheme() === color.id"
+                [class]="'w-7 h-7 rounded-full ' + color.bg"
+                [class.ring-2]="themeService.colorTheme() === color.id"
+                [class.ring-offset-2]="themeService.colorTheme() === color.id"
+                [class.ring-primary-600]="themeService.colorTheme() === color.id"
+              ></button>
+            }
+          </div>
+          <p class="text-xs text-text-muted text-center tracking-widest uppercase">
             Youssef Ezzat
           </p>
         </div>
@@ -165,12 +199,27 @@ export class NavbarComponent implements OnInit, OnDestroy {
 
   private observer: IntersectionObserver | null = null;
 
-  constructor(public themeService: ThemeService) {}
+  private ngZone = inject(NgZone);
+  private menuClose = viewChild<ElementRef<HTMLButtonElement>>('menuClose');
+
+  constructor(public themeService: ThemeService) {
+    // Move focus into the drawer when it opens.
+    effect(() => {
+      if (this.isMenuOpen()) setTimeout(() => this.menuClose()?.nativeElement.focus());
+    });
+  }
 
   ngOnInit() {
     if (typeof window !== 'undefined') {
-      window.addEventListener('scroll', () => {
-        this.isScrolled.set(window.scrollY > 50);
+      this.ngZone.runOutsideAngular(() => {
+        window.addEventListener(
+          'scroll',
+          () => {
+            const scrolled = window.scrollY > 50;
+            if (scrolled !== this.isScrolled()) this.isScrolled.set(scrolled);
+          },
+          { passive: true },
+        );
       });
       // Give the DOM time to render all sections
       setTimeout(() => this.initSectionObserver(), 400);

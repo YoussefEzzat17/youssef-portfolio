@@ -1,4 +1,4 @@
-import { Component, HostListener, signal } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, NgZone, OnDestroy, inject, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RevealDirective } from '../../shared/directives/reveal.directive';
 
@@ -21,8 +21,7 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
           <!-- Image/Visual side (Premium 3D & Parallax) -->
           <div appReveal direction="left" class="lg:w-1/2 relative flex justify-center w-full min-h-[500px]">
             <!-- Parallax Container -->
-            <div class="relative w-full max-w-[450px] transition-transform duration-200 ease-out"
-                 [style.transform]="'translate(' + parallaxX() + 'px, ' + parallaxY() + 'px)'">
+            <div #parallax class="relative w-full max-w-[450px] transition-transform duration-200 ease-out">
               
               <!-- Soft Spotlight Glow -->
               <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[120%] h-[120%] rounded-full blur-3xl opacity-30 bg-[radial-gradient(circle,rgba(59,130,246,0.6)_0%,transparent_70%)] pointer-events-none -z-10"></div>
@@ -30,8 +29,14 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
 
               <!-- Subject Image -->
               <div class="relative z-10 animate-hero-float drop-shadow-[0_0_15px_rgba(139,92,246,0.2)]">
-                <img 
-                  src="hero.png" 
+                <img
+                  src="img/portrait-480.webp"
+                  srcset="img/portrait-480.webp 480w, img/portrait-960.webp 960w"
+                  sizes="(max-width: 1024px) 90vw, 450px"
+                  width="480"
+                  height="640"
+                  loading="lazy"
+                  decoding="async"
                   alt="Youssef Ezzat" 
                   class="w-full h-auto object-contain drop-shadow-[0_20px_40px_rgba(0,0,0,0.5)] filter contrast-105"
                 >
@@ -90,7 +95,7 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
                 ITI 9-month scholarship, which provided me with deep technical expertise.
               </p>
               <p>
-                Having worked as a Frontend Developer at <span class="text-primary-400 font-medium">Suez Canal Bank</span>,  I gained valuable experience in building scalable user interfaces within enterprise environments, with a strong focus on performance, security, and user experience.
+                Today I work as a Frontend Developer at <span class="text-primary-600 dark:text-primary-400 font-medium">Suez Canal Bank</span>, building enterprise Angular applications for SME and doctors' loan journeys, with a strong focus on performance, maintainability, and user experience.
               </p>
             </div>
 
@@ -101,8 +106,8 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
                 <span class="text-sm uppercase tracking-widest text-text-muted mt-2 block font-medium">Years Experience</span>
               </div>
               <div class="group cursor-default">
-                <span class="block text-4xl font-display font-bold text-gray-900 dark:text-white group-hover:text-purple-400 transition-colors">15+</span>
-                <span class="text-sm uppercase tracking-widest text-text-muted mt-2 block font-medium">Projects Completed</span>
+                <span class="block text-4xl font-display font-bold text-gray-900 dark:text-white group-hover:text-primary-400 transition-colors">5</span>
+                <span class="text-sm uppercase tracking-widest text-text-muted mt-2 block font-medium">Featured Projects</span>
               </div>
             </div>
           </div>
@@ -112,19 +117,37 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
   `,
   styles: [],
 })
-export class AboutComponent {
-  parallaxX = signal(0);
-  parallaxY = signal(0);
+export class AboutComponent implements AfterViewInit, OnDestroy {
+  private ngZone = inject(NgZone);
+  private parallax = viewChild<ElementRef<HTMLElement>>('parallax');
+  private cleanup: (() => void) | null = null;
 
-  @HostListener('document:mousemove', ['$event'])
-  onMouseMove(event: MouseEvent) {
-    if (window.innerWidth < 1024) return; // Disable parallax on mobile/tablet
+  ngAfterViewInit() {
+    if (typeof window === 'undefined') return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-    // Calculate distance from center of screen (subtle movement max 20px)
-    const x = (event.clientX / window.innerWidth - 0.5) * 40;
-    const y = (event.clientY / window.innerHeight - 0.5) * 40;
+    let frame = 0;
+    const onMove = (event: MouseEvent) => {
+      if (window.innerWidth < 1024 || frame) return; // Disable parallax on mobile/tablet
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        // Distance from the center of the screen (subtle movement, max 20px)
+        const x = (event.clientX / window.innerWidth - 0.5) * 40;
+        const y = (event.clientY / window.innerHeight - 0.5) * 40;
+        const el = this.parallax()?.nativeElement;
+        if (el) el.style.transform = `translate(${x}px, ${y}px)`;
+      });
+    };
 
-    this.parallaxX.set(x);
-    this.parallaxY.set(y);
+    // Written straight to the element, outside Angular: no change detection per mouse move.
+    this.ngZone.runOutsideAngular(() => document.addEventListener('mousemove', onMove, { passive: true }));
+    this.cleanup = () => {
+      document.removeEventListener('mousemove', onMove);
+      cancelAnimationFrame(frame);
+    };
+  }
+
+  ngOnDestroy() {
+    this.cleanup?.();
   }
 }
