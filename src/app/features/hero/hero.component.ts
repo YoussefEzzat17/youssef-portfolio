@@ -44,21 +44,21 @@ interface SplineApp {
           <div #copy>
             <div class="hero-copy">
               <h1 class="hero-name font-display font-bold text-text-main">Youssef Ezzat</h1>
-              <p class="font-display text-xl md:text-2xl font-semibold text-text-main mb-3">
+              <p class="hero-role font-display font-semibold text-text-main">
                 Frontend Developer <span class="text-primary-600 dark:text-primary-400">· Angular</span>
               </p>
-              <p class="text-base md:text-lg text-text-muted leading-relaxed mb-8 max-w-md">
+              <p class="hero-lede text-text-muted">
                 Building fast, scalable, and pixel-perfect user interfaces. Focused on performance,
                 clean code, and seamless user experience.
               </p>
-              <div class="flex flex-col sm:flex-row gap-3 mb-6">
-                <app-button variant="primary" size="md" (click)="scrollTo('#projects')">
+              <div class="flex flex-col sm:flex-row gap-3 mb-7">
+                <app-button variant="primary" size="lg" (click)="scrollTo('#projects')">
                   View Projects
                   <svg class="ml-2 w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"></path>
                   </svg>
                 </app-button>
-                <app-button variant="outline" size="md" (click)="downloadCV()">
+                <app-button variant="outline" size="lg" (click)="downloadCV()">
                   Download CV
                   <svg class="ml-2 w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path
@@ -70,7 +70,7 @@ interface SplineApp {
                   </svg>
                 </app-button>
               </div>
-              <p class="hero-status text-sm text-text-muted">
+              <p class="hero-status text-text-muted">
                 <span class="hero-status__dot" aria-hidden="true"></span>
                 Available for freelance &amp; full-time
               </p>
@@ -124,12 +124,26 @@ interface SplineApp {
       min-height: 100svh;
     }
 
+    /* Type scales with the width of the left column; the name stays on one line. */
     .hero-name {
-      font-size: clamp(2.5rem, 4.4vw, 4.25rem);
+      font-size: clamp(3rem, 6vw, 6.5rem);
       line-height: 1;
       letter-spacing: -0.035em;
       white-space: nowrap;
-      margin-bottom: 1.25rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .hero-role {
+      font-size: clamp(1.5rem, 2.4vw, 2.375rem);
+      line-height: 1.2;
+      margin-bottom: 1rem;
+    }
+
+    .hero-lede {
+      max-width: 32em;
+      font-size: clamp(1.125rem, 1.5vw, 1.5rem);
+      line-height: 1.6;
+      margin-bottom: 2.25rem;
     }
 
     /* Entrances use fill-mode backwards and sit on wrappers the scroll scene never
@@ -162,7 +176,8 @@ interface SplineApp {
     .hero-status {
       display: inline-flex;
       align-items: center;
-      gap: 0.6rem;
+      gap: 0.65rem;
+      font-size: clamp(1rem, 1.15vw, 1.125rem);
     }
 
     .hero-status__dot {
@@ -176,7 +191,8 @@ interface SplineApp {
     /* ── Robot ── */
     .robot-stage {
       position: relative;
-      width: min(100%, 32rem);
+      /* Never taller than what fits between the navbar and the scroll cue */
+      width: min(100%, 32rem, calc(100svh - 17rem));
       aspect-ratio: 1;
       margin-inline: auto;
       container-type: inline-size;
@@ -245,9 +261,11 @@ interface SplineApp {
         align-self: center;
         position: relative;
         z-index: 1;
-        width: min(125%, 42rem);
+        /* The canvas draws past its box (mask-free), so size the box by height too:
+           otherwise it stretches the hero taller than the screen and pushes the cue out. */
+        width: min(125%, 42rem, calc((100svh - 14rem) * 0.97));
         aspect-ratio: 0.97;
-        margin-top: 6%;
+        margin-top: 2rem;
       }
     }
 
@@ -314,7 +332,7 @@ interface SplineApp {
     }
 
     .hero-cue__label {
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 600;
       letter-spacing: 0.18em;
       text-transform: uppercase;
