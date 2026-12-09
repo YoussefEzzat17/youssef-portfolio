@@ -1,21 +1,12 @@
-import { AfterViewInit, Component, ElementRef, NgZone, OnDestroy, inject, signal, viewChild } from '@angular/core';
-import { NgTemplateOutlet } from '@angular/common';
+import { AfterViewInit, Component, ElementRef, NgZone, OnDestroy, inject, viewChild } from '@angular/core';
 import { ButtonComponent } from '../../shared/components/button/button.component';
 import { MotionService } from '../../core/services/motion.service';
-
-interface Screen {
-  /** Base path without the `-640.webp` / `-1280.webp` suffix. */
-  base: string;
-  name: string;
-}
-
-/** How long each project stays on the laptop screen. */
-const SCREEN_INTERVAL = 3200;
+import { HeroRobotComponent } from './hero-robot.component';
 
 @Component({
   selector: 'app-hero',
   standalone: true,
-  imports: [ButtonComponent, NgTemplateOutlet],
+  imports: [ButtonComponent, HeroRobotComponent],
   template: `
     <section id="home" #hero class="hero relative">
       <div class="hero-stage relative min-h-[100svh] overflow-hidden">
@@ -23,10 +14,7 @@ const SCREEN_INTERVAL = 3200;
           <!-- Left: who and what -->
           <div #copy>
             <div class="hero-copy">
-              <h1 class="hero-name font-display font-bold text-text-main">
-                Youssef<br />
-                Ezzat
-              </h1>
+              <h1 class="hero-name font-display font-bold text-text-main">Youssef Ezzat</h1>
               <p class="font-display text-xl md:text-2xl font-semibold text-text-main mb-3">
                 Frontend Developer <span class="text-primary-600 dark:text-primary-400">· Angular</span>
               </p>
@@ -60,24 +48,18 @@ const SCREEN_INTERVAL = 3200;
             </div>
           </div>
 
-          <!-- Right: a laptop cycling through the projects; on scroll its screen splits open -->
-          <div class="hero-laptop" aria-hidden="true">
-            <div #rig class="laptop">
-              <div class="laptop__lid">
-                <div #halfLeft class="laptop__half laptop__half--left">
-                  <ng-container *ngTemplateOutlet="screenTpl" />
-                </div>
-                <div #halfRight class="laptop__half laptop__half--right">
-                  <ng-container *ngTemplateOutlet="screenTpl" />
-                </div>
-              </div>
-              <div #base class="laptop__base"></div>
+          <!-- Right: a robot that watches the cursor; on scroll it splits down the middle -->
+          <div class="hero-visual" aria-hidden="true">
+            <div #rig class="robot-stage">
+              <div #halo class="robot-halo"></div>
+              <div #halfLeft class="robot-half robot-half--left"><app-hero-robot /></div>
+              <div #halfRight class="robot-half robot-half--right"><app-hero-robot /></div>
             </div>
-            <p #caption class="laptop__caption">{{ screens[current()].name }}</p>
+            <p #hint class="robot-hint">Move your cursor. It's watching.</p>
           </div>
         </div>
 
-        <!-- Revealed in the gap when the screen splits open -->
+        <!-- Revealed in the gap when the robot splits open -->
         <p #reveal class="hero-reveal font-display" aria-hidden="true">Clean, fast, pixel-perfect.</p>
 
         <button #cue type="button" class="hero-cue" (click)="scrollTo('#about')" aria-label="Scroll to About">
@@ -86,28 +68,6 @@ const SCREEN_INTERVAL = 3200;
         </button>
       </div>
     </section>
-
-    <!-- The screen content, drawn twice (one copy per half) so the two halves can part. -->
-    <ng-template #screenTpl>
-      <div class="laptop__screen">
-        @for (screen of screens; track screen.base; let i = $index) {
-          @if (i === 0 || restLoaded()) {
-            <img
-              class="laptop__shot"
-              [class.is-on]="i === current()"
-              [src]="screen.base + '-640.webp'"
-              [srcset]="screen.base + '-640.webp 640w, ' + screen.base + '-1280.webp 1280w'"
-              sizes="(min-width: 1024px) 36rem, 92vw"
-              width="1280"
-              height="800"
-              alt=""
-              decoding="async"
-              [attr.fetchpriority]="i === 0 ? 'high' : 'low'"
-            />
-          }
-        }
-      </div>
-    </ng-template>
   `,
   styles: `
     .hero-stage {
@@ -118,17 +78,18 @@ const SCREEN_INTERVAL = 3200;
     .hero-grid {
       display: grid;
       align-items: center;
-      gap: 3.5rem;
+      gap: 3rem;
       padding-top: 7rem;
       padding-bottom: 5rem;
       min-height: 100svh;
     }
 
     .hero-name {
-      font-size: clamp(3rem, 5.6vw, 5.5rem);
-      line-height: 0.95;
+      font-size: clamp(2.5rem, 4.4vw, 4.25rem);
+      line-height: 1;
       letter-spacing: -0.035em;
-      margin-bottom: 1.5rem;
+      white-space: nowrap;
+      margin-bottom: 1.25rem;
     }
 
     /* Entrances use fill-mode backwards and sit on wrappers the scroll scene never
@@ -137,7 +98,7 @@ const SCREEN_INTERVAL = 3200;
       animation: hero-rise-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) backwards;
     }
 
-    .hero-laptop {
+    .hero-visual {
       animation: hero-rise-in 1.1s cubic-bezier(0.16, 1, 0.3, 1) 0.15s backwards;
     }
 
@@ -154,7 +115,7 @@ const SCREEN_INTERVAL = 3200;
 
     /* Hold the entrance until the logo intro hands over (see IntroComponent). */
     :host-context(html.intro-running) .hero-copy,
-    :host-context(html.intro-running) .hero-laptop {
+    :host-context(html.intro-running) .hero-visual {
       animation-play-state: paused;
     }
 
@@ -172,97 +133,51 @@ const SCREEN_INTERVAL = 3200;
       box-shadow: 0 0 0 4px rgb(34 197 94 / 0.18);
     }
 
-    /* ── Laptop, built in CSS 3D ── */
-    .hero-laptop {
-      perspective: 1600px;
-    }
-
-    .laptop {
-      width: 100%;
-      max-width: 36rem;
+    /* ── Robot ── */
+    .robot-stage {
+      position: relative;
+      width: min(100%, 32rem);
+      aspect-ratio: 1;
       margin-inline: auto;
-      transform: rotateX(6deg) rotateY(-16deg);
-      transform-style: preserve-3d;
+      container-type: inline-size;
+      /* The robot is drawn in units of the stage width */
+      --u: 1.75cqw;
     }
 
-    .laptop__lid {
-      position: relative;
-      aspect-ratio: 16 / 10;
-      transform-style: preserve-3d;
+    .robot-halo {
+      position: absolute;
+      inset: 8%;
+      border-radius: 50%;
+      border: 1px solid var(--border-main);
+      background: radial-gradient(closest-side, rgb(59 130 246 / 0.14), transparent);
     }
 
-    /* Each half shows the full screen clipped to its side; together they read as one. */
-    .laptop__half {
+    /* Each half draws the whole robot clipped to its side; together they read as one. */
+    .robot-half {
       position: absolute;
       inset: 0;
-      padding: 2.4%;
-      background: #0b0d12;
-      border: 1px solid rgb(255 255 255 / 0.08);
-      border-radius: 18px;
-      box-shadow: 0 40px 80px -30px rgb(2 6 23 / 0.7);
     }
 
-    .laptop__half--left {
-      clip-path: inset(0 50% 0 0);
+    .robot-half--left {
+      clip-path: inset(-20% 50% -20% -20%);
     }
 
-    .laptop__half--right {
-      clip-path: inset(0 0 0 50%);
+    .robot-half--right {
+      clip-path: inset(-20% -20% -20% 50%);
     }
 
-    .laptop__screen {
-      position: relative;
-      width: 100%;
-      height: 100%;
-      border-radius: 8px;
-      overflow: hidden;
-      background: #000;
-    }
-
-    .laptop__shot {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      object-position: top;
-      opacity: 0;
-      transition: opacity 0.9s ease;
-    }
-
-    .laptop__shot.is-on {
-      opacity: 1;
-    }
-
-    .laptop__base {
-      position: relative;
-      width: 114%;
-      margin-left: -7%;
-      height: 14px;
-      border-radius: 2px 2px 14px 14px;
-      background: linear-gradient(to bottom, #3a3f4b, #161920 70%);
-      box-shadow: 0 24px 40px -18px rgb(2 6 23 / 0.8);
-    }
-
-    /* The thumb notch in the front edge */
-    .laptop__base::before {
-      content: '';
-      position: absolute;
-      top: 0;
-      left: 50%;
-      width: 16%;
-      height: 5px;
-      translate: -50% 0;
-      border-radius: 0 0 6px 6px;
-      background: #0b0d12;
-    }
-
-    .laptop__caption {
-      margin-top: 1.75rem;
+    .robot-hint {
+      margin-top: 0.5rem;
       text-align: center;
       font-size: 0.8125rem;
       color: var(--text-muted);
-      letter-spacing: 0.04em;
+      letter-spacing: 0.02em;
+    }
+
+    @media (hover: none) {
+      .robot-hint {
+        display: none;
+      }
     }
 
     .hero-reveal {
@@ -340,9 +255,34 @@ const SCREEN_INTERVAL = 3200;
       }
     }
 
+    /* Touch screens have no cursor to follow: the robot looks around on its own. */
+    .hero.gaze-idle {
+      animation: gaze-idle 9s ease-in-out infinite;
+    }
+
+    @keyframes gaze-idle {
+      0%,
+      100% {
+        --gx: 0;
+        --gy: 0;
+      }
+      25% {
+        --gx: 0.7;
+        --gy: -0.2;
+      }
+      50% {
+        --gx: -0.6;
+        --gy: 0.2;
+      }
+      75% {
+        --gx: 0.15;
+        --gy: 0.45;
+      }
+    }
+
     @media (min-width: 1024px) {
       .hero-grid {
-        grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
         gap: 4rem;
       }
     }
@@ -352,8 +292,8 @@ const SCREEN_INTERVAL = 3200;
         display: none;
       }
 
-      .laptop {
-        transform: rotateX(4deg) rotateY(-8deg);
+      .robot-stage {
+        width: min(100%, 22rem);
       }
     }
   `,
@@ -364,34 +304,19 @@ export class HeroComponent implements AfterViewInit, OnDestroy {
   private hero = viewChild.required<ElementRef<HTMLElement>>('hero');
   private copy = viewChild.required<ElementRef<HTMLElement>>('copy');
   private rig = viewChild.required<ElementRef<HTMLElement>>('rig');
+  private halo = viewChild.required<ElementRef<HTMLElement>>('halo');
   private halfLeft = viewChild.required<ElementRef<HTMLElement>>('halfLeft');
   private halfRight = viewChild.required<ElementRef<HTMLElement>>('halfRight');
-  private base = viewChild.required<ElementRef<HTMLElement>>('base');
+  private hint = viewChild.required<ElementRef<HTMLElement>>('hint');
   private reveal = viewChild.required<ElementRef<HTMLElement>>('reveal');
   private cue = viewChild.required<ElementRef<HTMLElement>>('cue');
-  private caption = viewChild.required<ElementRef<HTMLElement>>('caption');
   private revertScene?: () => void;
-  private stopSlideshow?: () => void;
+  private stopGaze?: () => void;
   private destroyed = false;
-
-  readonly screens: Screen[] = [
-    { base: 'img/angular-lab/desktop-home', name: 'Angular Lab' },
-    { base: 'img/angular-lab/desktop-dashboard', name: 'Angular Lab · Dashboard' },
-    { base: 'img/yummy', name: 'Yummy Food App' },
-    { base: 'img/angular-lab/desktop-learn-signals', name: 'Angular Lab · Signals lesson' },
-    { base: 'img/movie-app', name: 'Movie App' },
-    { base: 'img/vuestock', name: 'VueStock Dashboard' },
-    { base: 'img/hospital-redesign', name: 'Hospital UI/UX Redesign' },
-  ];
-
-  /** Index of the project on screen. */
-  readonly current = signal(0);
-  /** The first shot loads with the page; the rest only once the page has settled. */
-  readonly restLoaded = signal(false);
 
   ngAfterViewInit() {
     if (typeof window === 'undefined') return;
-    this.startSlideshow();
+    this.startGaze();
     this.motion.whenReady().then((kit) => {
       if (!kit || this.destroyed || !this.motion.isDesktop) return;
       this.buildScene(kit.gsap);
@@ -400,7 +325,7 @@ export class HeroComponent implements AfterViewInit, OnDestroy {
 
   ngOnDestroy() {
     this.destroyed = true;
-    this.stopSlideshow?.();
+    this.stopGaze?.();
     this.revertScene?.();
   }
 
@@ -415,44 +340,61 @@ export class HeroComponent implements AfterViewInit, OnDestroy {
     link.click();
   }
 
-  /** Cycles the projects on the screen while the hero is visible; holds still for reduced motion. */
-  private startSlideshow() {
+  /**
+   * Points the robot at the cursor by easing --gx / --gy (-1..1) on the hero; the
+   * robot reads them in CSS. Runs outside Angular and only animates while the
+   * eyes are still catching up, so a still mouse costs nothing.
+   */
+  private startGaze() {
+    const host = this.hero().nativeElement;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    if (typeof IntersectionObserver === 'undefined') return;
+    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+      host.classList.add('gaze-idle');
+      return;
+    }
 
     this.ngZone.runOutsideAngular(() => {
-      let timer: ReturnType<typeof setInterval> | undefined;
-      const loadRest = setTimeout(() => this.ngZone.run(() => this.restLoaded.set(true)), 1800);
-      const start = () => {
-        timer ??= setInterval(() => {
-          this.ngZone.run(() => this.current.update((i) => (i + 1) % this.screens.length));
-        }, SCREEN_INTERVAL);
-      };
-      const stop = () => {
-        clearInterval(timer);
-        timer = undefined;
-      };
-      const observer = new IntersectionObserver(([entry]) => (entry.isIntersecting ? start() : stop()));
-      observer.observe(this.rig().nativeElement);
+      const clamp = (value: number) => Math.max(-1, Math.min(1, value));
+      let targetX = 0;
+      let targetY = 0;
+      let x = 0;
+      let y = 0;
+      let frame = 0;
 
-      this.stopSlideshow = () => {
-        stop();
-        clearTimeout(loadRest);
-        observer.disconnect();
+      const tick = () => {
+        x += (targetX - x) * 0.1;
+        y += (targetY - y) * 0.1;
+        host.style.setProperty('--gx', x.toFixed(3));
+        host.style.setProperty('--gy', y.toFixed(3));
+        frame = Math.abs(targetX - x) + Math.abs(targetY - y) > 0.002 ? requestAnimationFrame(tick) : 0;
+      };
+      const onMove = (event: PointerEvent) => {
+        // Measured from the robot's head, scaled to half the window either way.
+        const box = this.rig().nativeElement.getBoundingClientRect();
+        if (box.bottom < 0) return;
+        targetX = clamp((event.clientX - (box.left + box.width / 2)) / (window.innerWidth / 2));
+        targetY = clamp((event.clientY - (box.top + box.height * 0.4)) / (window.innerHeight / 2));
+        frame ||= requestAnimationFrame(tick);
+      };
+
+      window.addEventListener('pointermove', onMove, { passive: true });
+      this.stopGaze = () => {
+        window.removeEventListener('pointermove', onMove);
+        cancelAnimationFrame(frame);
       };
     });
   }
 
   /**
-   * Desktop scroll scene, pinned for 110% of a screen:
-   * the copy slides off, the laptop turns to face you and moves to the centre,
-   * its base drops away, then the screen splits down the middle and the halves
-   * swing apart to reveal the line behind them, which stays until About arrives.
+   * Desktop scroll scene, pinned for 110% of a screen: the copy slides off, the
+   * robot moves to the centre and grows a little, then splits down the middle and
+   * the halves swing apart to reveal the line behind them, which stays until About
+   * scrolls in.
    */
   private buildScene(gsap: typeof import('gsap').gsap) {
     const ctx = gsap.context(() => {
       const rig = this.rig().nativeElement;
-      // How far the laptop must travel to sit in the middle of the stage.
+      // How far the robot must travel to sit in the middle of the stage.
       const toCentre = () => {
         const box = rig.getBoundingClientRect();
         return window.innerWidth / 2 - (box.left + box.width / 2);
@@ -473,28 +415,21 @@ export class HeroComponent implements AfterViewInit, OnDestroy {
       // Explicit starts on every axis: GSAP must not fold any live CSS value into its own.
       timeline
         .fromTo(this.copy().nativeElement, { x: 0, y: 0, opacity: 1 }, { x: -90, opacity: 0, duration: 0.3 }, 0)
-        .fromTo([this.cue().nativeElement, this.caption().nativeElement], { opacity: 1 }, { opacity: 0, duration: 0.15 }, 0)
-        .fromTo(
-          rig,
-          { x: 0, y: 0, scale: 1, rotateX: 6, rotateY: -16 },
-          { x: toCentre, scale: 1.12, rotateX: 0, rotateY: 0, duration: 0.38, ease: 'power2.inOut' },
-          0,
-        )
-        .fromTo(this.base().nativeElement, { y: 0, opacity: 1 }, { y: 70, opacity: 0, duration: 0.22 }, 0.36)
+        .fromTo([this.cue().nativeElement, this.hint().nativeElement], { opacity: 1 }, { opacity: 0, duration: 0.15 }, 0)
+        .fromTo(rig, { x: 0, y: 0, scale: 1 }, { x: toCentre, scale: 1.1, duration: 0.4, ease: 'power2.inOut' }, 0)
+        .fromTo(this.halo().nativeElement, { opacity: 1, scale: 1 }, { opacity: 0, scale: 1.3, duration: 0.3 }, 0.4)
         .fromTo(
           this.halfLeft().nativeElement,
-          { x: 0, rotateY: 0, opacity: 1 },
-          { x: () => -window.innerWidth * 0.62, rotateY: 28, duration: 0.5, ease: 'power2.in' },
+          { x: 0, rotate: 0 },
+          { x: () => -window.innerWidth * 0.6, rotate: -14, duration: 0.5, ease: 'power2.in' },
           0.45,
         )
         .fromTo(
           this.halfRight().nativeElement,
-          { x: 0, rotateY: 0, opacity: 1 },
-          { x: () => window.innerWidth * 0.62, rotateY: -28, duration: 0.5, ease: 'power2.in' },
+          { x: 0, rotate: 0 },
+          { x: () => window.innerWidth * 0.6, rotate: 14, duration: 0.5, ease: 'power2.in' },
           0.45,
         )
-        // The line stays up after the halves are gone; About then scrolls in over it,
-        // so the stage is never empty.
         .fromTo(this.reveal().nativeElement, { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.3 }, 0.6);
     }, this.hero().nativeElement);
 
