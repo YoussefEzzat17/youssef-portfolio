@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, ElementRef, HostListener, inject, NgZone, OnDestroy, signal, viewChild } from '@angular/core';
+import { AfterViewInit, Component, computed, ElementRef, HostListener, inject, NgZone, OnDestroy, signal, viewChild } from '@angular/core';
 
 import { Project } from '../../core/models/project.model';
 import { ThemeService } from '../../core/services/theme.service';
@@ -14,8 +14,143 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
   template: `
     <section
       id="projects"
-      class="relative py-12 md:py-24 transition-colors duration-700 overflow-hidden flex flex-col items-center justify-center font-sans"
+      class="relative transition-colors duration-700 font-sans"
+      [ngClass]="showcase() ? '' : 'py-12 md:py-24 overflow-hidden flex flex-col items-center justify-center'"
     >
+      @if (showcase()) {
+        <!-- Desktop: a pinned index of projects; scrolling moves the arrow and swaps the preview -->
+        <div #stage class="showcase">
+          <div class="showcase__inner container mx-auto px-6">
+            <h2 class="showcase__title font-display font-bold text-text-main">Featured Work</h2>
+
+            <div class="showcase__grid">
+              <ol class="showcase__list" aria-label="Featured projects">
+                @for (project of showcaseProjects; track project.id; let i = $index) {
+                  <li class="showcase__item" [class.is-active]="i === showcaseIndex()">
+                    <button
+                      type="button"
+                      class="showcase__name font-display"
+                      [attr.aria-current]="i === showcaseIndex() ? 'true' : null"
+                      (click)="goToShowcase(i)"
+                    >
+                      <svg class="showcase__arrow" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"></path>
+                      </svg>
+                      {{ project.title }}
+                    </button>
+
+                    <div class="showcase__info" [attr.inert]="i === showcaseIndex() ? null : ''">
+                      <div class="showcase__info-inner">
+                        <p class="showcase__desc">{{ project.description }}</p>
+                        <ul class="showcase__tags">
+                          <li class="showcase__tag showcase__tag--cat">{{ project.category }}</li>
+                          @for (tag of project.tags.slice(0, 3); track tag) {
+                            <li class="showcase__tag">{{ tag }}</li>
+                          }
+                        </ul>
+                        <div class="showcase__actions">
+                          <app-button variant="primary" size="sm" (click)="openLink(project.demo)">{{ project.demoLabel }}</app-button>
+                          <app-button variant="outline" size="sm" (click)="openLink(project.github)">{{ project.sourceLabel }}</app-button>
+                          <app-button variant="ghost" size="sm" (click)="openProjectDetails(project)">Details</app-button>
+                        </div>
+                      </div>
+                    </div>
+                  </li>
+                }
+              </ol>
+
+              <div class="showcase__preview" aria-hidden="true">
+                <div class="browser">
+                  <div class="browser__bar">
+                    <i></i><i></i><i></i>
+                    <span class="browser__url">{{ hostOf(showcaseProjects[showcaseIndex()].demo) }}</span>
+                  </div>
+                  <div class="browser__screen">
+                    @for (project of showcaseProjects; track project.id; let i = $index) {
+                      <img
+                        class="browser__shot"
+                        [class.is-active]="i === showcaseIndex()"
+                        [class.is-prev]="i === showcasePrev()"
+                        [src]="'img/' + project.image + '-640.webp'"
+                        [attr.srcset]="'img/' + project.image + '-640.webp 640w, img/' + project.image + '-1280.webp 1280w'"
+                        sizes="(min-width: 1024px) 46rem, 90vw"
+                        [width]="project.imageWidth"
+                        [height]="project.imageHeight"
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    }
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Angular Lab spotlight: a phone that grows into a desktop screen as you scroll -->
+        <div #spot class="spot">
+          <div class="spot__inner container mx-auto px-6">
+            <div class="spot__copy">
+              <h3 class="spot__title font-display font-bold text-text-main">From phone to desktop.</h3>
+              <p class="spot__lede text-text-muted">{{ lab.description }}</p>
+              <ul class="spot__features">
+                @for (feature of lab.features?.slice(0, 3); track feature) {
+                  <li>{{ feature }}</li>
+                }
+              </ul>
+              <div class="showcase__actions">
+                <app-button variant="primary" size="md" (click)="openLink(lab.demo)">{{ lab.demoLabel }}</app-button>
+                <app-button variant="outline" size="md" (click)="openLink(lab.github)">{{ lab.sourceLabel }}</app-button>
+              </div>
+            </div>
+
+            <div #deviceCol class="spot__col">
+              <div #device class="device" aria-hidden="true">
+                <span #notch class="device__notch"></span>
+                <div class="device__chrome">
+                  <i></i><i></i><i></i>
+                  <span class="browser__url">{{ hostOf(lab.demo) }}</span>
+                </div>
+                <div class="device__screen">
+                  <div #phoneStack class="stack">
+                    @for (screen of labPhone; track screen.base; let i = $index) {
+                      <img
+                        class="shot"
+                        [class.is-on]="i === 0"
+                        [src]="screen.base + '-390.webp'"
+                        [attr.srcset]="screen.base + '-390.webp 390w, ' + screen.base + '-780.webp 780w'"
+                        sizes="20rem"
+                        width="390"
+                        height="844"
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    }
+                  </div>
+                  <div #deskStack class="stack stack--desk">
+                    @for (screen of labDesk; track screen.base) {
+                      <img
+                        class="shot"
+                        [src]="screen.base + '-640.webp'"
+                        [attr.srcset]="screen.base + '-640.webp 640w, ' + screen.base + '-1280.webp 1280w'"
+                        sizes="42rem"
+                        width="1280"
+                        height="800"
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    }
+                  </div>
+                </div>
+              </div>
+              <p #spotCaption class="spot__caption">{{ labPhone[0].name }}</p>
+            </div>
+          </div>
+        </div>
+      } @else {
       <!-- Left Navigation Button (Pushed to Viewport Edge) -->
       <button
         type="button"
@@ -265,6 +400,8 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
         </div>
       </div>
 
+      }
+
       <!-- Detailed Project Modal Overlay -->
       @if (selectedProject(); as project) {
         <div
@@ -418,9 +555,397 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
       }
     </section>
   `,
-  styles: [],
+  styles: `
+    /* ── Desktop showcase: a pinned stage whose index follows the scroll ── */
+    .showcase,
+    .spot {
+      display: flex;
+      min-height: 100svh;
+    }
+
+    .showcase__inner,
+    .spot__inner {
+      min-height: 100svh;
+      padding-top: 7rem;
+      padding-bottom: 2.5rem;
+    }
+
+    .showcase__inner {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .showcase__title,
+    .spot__title {
+      font-size: clamp(2.25rem, 4.4vw, 4.25rem);
+      line-height: 1;
+      letter-spacing: -0.03em;
+    }
+
+    .showcase__title {
+      margin-bottom: clamp(1rem, 3vh, 2.25rem);
+    }
+
+    .showcase__grid {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: clamp(2rem, 5vw, 5rem);
+      align-items: center;
+    }
+
+    .showcase__list {
+      display: flex;
+      flex-direction: column;
+      gap: clamp(0.2rem, 1.1vh, 0.7rem);
+      margin: 0;
+      padding: 0 0 0 2.25rem;
+      list-style: none;
+    }
+
+    .showcase__item {
+      position: relative;
+    }
+
+    .showcase__name {
+      position: relative;
+      display: block;
+      padding: 0.15em 0;
+      border-radius: 6px;
+      text-align: left;
+      font-size: clamp(1.375rem, min(2.7vw, 4.4vh), 2.875rem);
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+      color: var(--text-muted);
+      opacity: 0.55;
+      transition:
+        color 0.3s ease,
+        opacity 0.3s ease;
+    }
+
+    .showcase__name:hover {
+      color: var(--text-main);
+      opacity: 0.85;
+    }
+
+    .showcase__name:focus-visible {
+      outline: 2px solid var(--primary-500);
+      outline-offset: 4px;
+    }
+
+    .showcase__item.is-active .showcase__name {
+      color: var(--text-main);
+      opacity: 1;
+    }
+
+    .showcase__arrow {
+      position: absolute;
+      left: -2.25rem;
+      top: 50%;
+      width: 1.5rem;
+      height: 1.5rem;
+      margin-top: -0.75rem;
+      color: var(--primary-500);
+      opacity: 0;
+      translate: -0.75rem 0;
+      transition:
+        opacity 0.3s ease,
+        translate 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .showcase__item.is-active .showcase__arrow {
+      opacity: 1;
+      translate: 0 0;
+    }
+
+    /* The active item opens to show its details; rows animate 0fr to 1fr, so no height tween. */
+    .showcase__info {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition:
+        grid-template-rows 0.5s cubic-bezier(0.16, 1, 0.3, 1),
+        opacity 0.25s ease;
+    }
+
+    .showcase__item.is-active .showcase__info {
+      grid-template-rows: 1fr;
+      opacity: 1;
+      transition-delay: 0s, 0.12s;
+    }
+
+    .showcase__info-inner {
+      min-height: 0;
+      overflow: hidden;
+      padding: 0.25rem 0.25rem 0.5rem;
+    }
+
+    .showcase__desc {
+      max-width: 30rem;
+      margin: 0.35rem 0 0.9rem;
+      font-size: clamp(0.9375rem, 1.1vw, 1.0625rem);
+      line-height: 1.55;
+      color: var(--text-muted);
+    }
+
+    .showcase__tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .showcase__tag {
+      padding: 0.25rem 0.65rem;
+      border: 1px solid var(--border-main);
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .showcase__tag--cat {
+      border-color: var(--primary-500);
+      color: var(--primary-500);
+    }
+
+    .showcase__actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 1rem;
+    }
+
+    /* ── Browser frame with screenshots that wipe in over each other ── */
+    .showcase__preview {
+      display: flex;
+      justify-content: center;
+    }
+
+    .browser {
+      display: flex;
+      flex-direction: column;
+      width: min(100%, calc((100svh - 15rem) * 1.6), 46rem);
+      aspect-ratio: 16 / 10;
+      overflow: hidden;
+      border: 1px solid var(--border-main);
+      border-radius: 14px;
+      background: #0b0d12;
+      box-shadow: 0 40px 80px -40px rgb(2 6 23 / 0.6);
+    }
+
+    .browser__bar,
+    .device__chrome {
+      display: flex;
+      flex: none;
+      align-items: center;
+      gap: 0.4rem;
+      background: #12151c;
+    }
+
+    .browser__bar {
+      height: 2.25rem;
+      padding: 0 0.9rem;
+      border-bottom: 1px solid rgb(255 255 255 / 0.06);
+    }
+
+    .browser__bar i,
+    .device__chrome i {
+      flex: none;
+      width: 0.65rem;
+      height: 0.65rem;
+      border-radius: 50%;
+      background: #2c3240;
+    }
+
+    .browser__url {
+      display: flex;
+      align-items: center;
+      flex: 1;
+      max-width: 18rem;
+      height: 1.35rem;
+      margin-left: 0.9rem;
+      padding: 0 0.7rem;
+      overflow: hidden;
+      border-radius: 9999px;
+      background: #0b0d12;
+      font: 500 0.72rem/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: #7c859b;
+      white-space: nowrap;
+    }
+
+    .browser__screen {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      background: #000;
+    }
+
+    /* Hidden by default; the active shot wipes down over the previous one, which stays
+       put underneath until the next change. */
+    .browser__shot {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top;
+      opacity: 0;
+      clip-path: inset(0 0 100% 0);
+    }
+
+    .browser__shot.is-prev {
+      z-index: 1;
+      opacity: 1;
+      clip-path: inset(0);
+    }
+
+    .browser__shot.is-active {
+      z-index: 2;
+      opacity: 1;
+      clip-path: inset(0);
+      transition: clip-path 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* ── Angular Lab spotlight: one frame that morphs from a phone to a desktop window ── */
+    .spot__inner {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: clamp(2rem, 5vw, 5rem);
+      align-items: center;
+    }
+
+    .spot__title {
+      margin-bottom: 1.25rem;
+    }
+
+    .spot__lede {
+      max-width: 30rem;
+      margin-bottom: 1.25rem;
+      font-size: clamp(1rem, 1.25vw, 1.1875rem);
+      line-height: 1.6;
+    }
+
+    .spot__features {
+      display: grid;
+      gap: 0.55rem;
+      max-width: 30rem;
+      margin: 0 0 0.5rem;
+      padding: 0;
+      list-style: none;
+      font-size: clamp(0.875rem, 1vw, 1rem);
+      line-height: 1.5;
+      color: var(--text-muted);
+    }
+
+    .spot__features li {
+      position: relative;
+      padding-left: 1.25rem;
+    }
+
+    .spot__features li::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0.55em;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--primary-500);
+    }
+
+    .spot__col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      --phone-h: min(34rem, calc(100svh - 13rem));
+    }
+
+    .device {
+      --bezel: 0.7rem;
+      --radius: 2.4rem;
+      --chrome: 0rem;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      width: calc(var(--phone-h) * 0.47);
+      height: var(--phone-h);
+      padding: var(--bezel);
+      border: 1px solid rgb(255 255 255 / 0.1);
+      border-radius: var(--radius);
+      background: #0b0d12;
+      box-shadow: 0 40px 80px -40px rgb(2 6 23 / 0.7);
+    }
+
+    .device__notch {
+      position: absolute;
+      top: calc(var(--bezel) + 0.4rem);
+      left: 50%;
+      z-index: 3;
+      width: 26%;
+      height: 0.85rem;
+      translate: -50% 0;
+      border-radius: 9999px;
+      background: #05070b;
+    }
+
+    .device__chrome {
+      height: var(--chrome);
+      padding: 0 0.8rem;
+      overflow: hidden;
+      border-radius: max(0px, calc(var(--radius) - var(--bezel))) max(0px, calc(var(--radius) - var(--bezel))) 0 0;
+    }
+
+    .device__screen {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+      border-radius: max(0px, calc(var(--radius) - var(--bezel)));
+      background: #000;
+    }
+
+    .stack {
+      position: absolute;
+      inset: 0;
+    }
+
+    .stack--desk {
+      opacity: 0;
+    }
+
+    .shot {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top;
+      opacity: 0;
+      transition: opacity 0.5s ease;
+    }
+
+    .shot.is-on {
+      opacity: 1;
+    }
+
+    .spot__caption {
+      margin-top: 1.25rem;
+      text-align: center;
+      font-size: 0.8125rem;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+  `,
 })
-export class ProjectsComponent implements OnDestroy {
+export class ProjectsComponent implements AfterViewInit, OnDestroy {
   public themeService = inject(ThemeService);
   private host = inject<ElementRef<HTMLElement>>(ElementRef);
   private ngZone = inject(NgZone);
@@ -432,6 +957,21 @@ export class ProjectsComponent implements OnDestroy {
   hoveredCardIndex = signal<number | null>(null);
   isHoveringContainer = signal(false);
   selectedProject = signal<Project | null>(null);
+
+  /** Desktop with motion: a pinned, scroll-driven index instead of the carousel. */
+  readonly showcase = signal(typeof window !== 'undefined' && this.motion.isDesktop && !this.motion.prefersReducedMotion);
+  readonly showcaseIndex = signal(0);
+  readonly showcasePrev = signal(-1);
+  private stage = viewChild<ElementRef<HTMLElement>>('stage');
+  private spot = viewChild<ElementRef<HTMLElement>>('spot');
+  private device = viewChild<ElementRef<HTMLElement>>('device');
+  private deviceCol = viewChild<ElementRef<HTMLElement>>('deviceCol');
+  private notch = viewChild<ElementRef<HTMLElement>>('notch');
+  private phoneStack = viewChild<ElementRef<HTMLElement>>('phoneStack');
+  private deskStack = viewChild<ElementRef<HTMLElement>>('deskStack');
+  private spotCaption = viewChild<ElementRef<HTMLElement>>('spotCaption');
+  private listTrigger?: { start: number; end: number };
+  private revertScenes?: () => void;
 
   mouseX = signal(0.5);
   mouseY = signal(0.5);
@@ -576,7 +1116,145 @@ export class ProjectsComponent implements OnDestroy {
     },
   ];
 
+  /** Angular Lab leads the showcase (it is the flagship for Angular roles); the rest keep their order. */
+  readonly showcaseProjects: Project[] = [
+    ...this.projects.filter((project) => project.category === 'Angular'),
+    ...this.projects.filter((project) => project.category !== 'Angular'),
+  ];
+  readonly lab: Project = this.showcaseProjects[0];
+
+  /** Angular Lab pages shown on the phone, then on the desktop window. Names are the app's own pages. */
+  readonly labPhone = [
+    { base: 'img/angular-lab/phone-home', name: 'Home' },
+    { base: 'img/angular-lab/phone-journey', name: 'Learning journey' },
+    { base: 'img/angular-lab/phone-dashboard', name: 'Dashboard' },
+    { base: 'img/angular-lab/phone-learn-signals', name: 'A lesson' },
+  ];
+  readonly labDesk = [
+    { base: 'img/angular-lab/desktop-home', name: 'Home' },
+    { base: 'img/angular-lab/desktop-journey', name: 'Learning journey' },
+    { base: 'img/angular-lab/desktop-dashboard', name: 'Dashboard' },
+    { base: 'img/angular-lab/desktop-learn-signals', name: 'A lesson' },
+    { base: 'img/angular-lab/desktop-workspace', name: 'Code workspace' },
+  ];
+
+  ngAfterViewInit() {
+    if (!this.showcase()) return;
+    this.motion.whenReady().then((kit) => {
+      if (!kit) return;
+      this.ngZone.runOutsideAngular(() => this.buildScenes(kit));
+    });
+  }
+
+  hostOf(url: string): string {
+    try {
+      return new URL(url).hostname.replace(/^www\./, '');
+    } catch {
+      return url;
+    }
+  }
+
+  /** Clicking a name scrolls to the part of the pinned stage that belongs to that project. */
+  goToShowcase(index: number) {
+    const trigger = this.listTrigger;
+    if (!trigger) return this.setShowcase(index);
+    const share = (index + 0.5) / this.showcaseProjects.length;
+    this.motion.scrollTo(trigger.start + (trigger.end - trigger.start) * share);
+  }
+
+  private setShowcase(index: number) {
+    if (index === this.showcaseIndex()) return;
+    this.ngZone.run(() => {
+      this.showcasePrev.set(this.showcaseIndex());
+      this.showcaseIndex.set(index);
+    });
+  }
+
+  /**
+   * Two pinned scenes. The index: every project gets a share of the scroll, and the
+   * arrow, details and preview follow it. The spotlight: Angular Lab's phone screens
+   * cycle, the frame grows into a desktop window, and desktop screens cycle.
+   */
+  private buildScenes({ gsap, ScrollTrigger }: import('../../core/services/motion.service').MotionKit) {
+    const stage = this.stage()?.nativeElement;
+    const spot = this.spot()?.nativeElement;
+    const device = this.device()?.nativeElement;
+    const col = this.deviceCol()?.nativeElement;
+    const notch = this.notch()?.nativeElement;
+    const phoneStack = this.phoneStack()?.nativeElement;
+    const deskStack = this.deskStack()?.nativeElement;
+    const caption = this.spotCaption()?.nativeElement;
+    if (!stage || !spot || !device || !col || !notch || !phoneStack || !deskStack || !caption) return;
+
+    const ctx = gsap.context(() => {
+      const count = this.showcaseProjects.length;
+      const trigger = ScrollTrigger.create({
+        trigger: stage,
+        start: 'top top',
+        end: `+=${count * 60}%`,
+        pin: true,
+        onUpdate: (self) => this.setShowcase(Math.min(count - 1, Math.floor(self.progress * count))),
+      });
+      this.listTrigger = trigger;
+
+      // ── Spotlight ──
+      const rem = () => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      const room = () => window.innerHeight - 13 * rem();
+      const phoneH = () => Math.min(34 * rem(), room());
+      const phoneW = () => phoneH() * 0.47;
+      const deskW = () => Math.min(col.clientWidth, 42 * rem(), room() * 1.45);
+      const deskH = () => 2.25 * rem() + 0.6 * rem() + (deskW() - 0.6 * rem()) * 0.625;
+
+      const phones = Array.from(phoneStack.querySelectorAll<HTMLElement>('.shot'));
+      const desks = Array.from(deskStack.querySelectorAll<HTMLElement>('.shot'));
+      let phoneOn = 0;
+      let deskOn = -1;
+      const show = (list: HTMLElement[], on: number, next: number) => {
+        if (on === next) return on;
+        list[on]?.classList.remove('is-on');
+        list[next]?.classList.add('is-on');
+        return next;
+      };
+      const labels = { phone: this.labPhone.map((s) => s.name), desk: this.labDesk.map((s) => s.name) };
+      const update = (p: number) => {
+        phoneOn = show(phones, phoneOn, Math.min(phones.length - 1, Math.floor((p / 0.4) * phones.length)));
+        const d = p < 0.62 ? 0 : Math.min(desks.length - 1, Math.floor(((p - 0.62) / 0.38) * desks.length));
+        deskOn = show(desks, deskOn, d);
+        const text = p < 0.5 ? labels.phone[phoneOn] : labels.desk[deskOn];
+        if (caption.textContent !== text) caption.textContent = text;
+      };
+
+      gsap
+        .timeline({
+          defaults: { ease: 'none' },
+          scrollTrigger: {
+            trigger: spot,
+            start: 'top top',
+            end: '+=260%',
+            scrub: 0.5,
+            pin: true,
+            invalidateOnRefresh: true,
+            onUpdate: (self) => update(self.progress),
+          },
+        })
+        // A placeholder so the timeline spans exactly 0..1 of the scroll
+        .to({}, { duration: 1 }, 0)
+        .fromTo(
+          device,
+          { width: () => phoneW(), height: () => phoneH(), '--bezel': '0.7rem', '--radius': '2.4rem', '--chrome': '0rem' },
+          { width: () => deskW(), height: () => deskH(), '--bezel': '0.3rem', '--radius': '0.9rem', '--chrome': '2.25rem', duration: 0.22, ease: 'power2.inOut' },
+          0.4,
+        )
+        .fromTo(notch, { opacity: 1 }, { opacity: 0, duration: 0.08 }, 0.4)
+        .fromTo(phoneStack, { opacity: 1 }, { opacity: 0, duration: 0.1 }, 0.42)
+        .fromTo(deskStack, { opacity: 0 }, { opacity: 1, duration: 0.1 }, 0.52);
+    }, this.host.nativeElement);
+
+    this.revertScenes = () => ctx.revert();
+  }
+
   ngOnDestroy() {
+    this.revertScenes?.();
     this.removeDragListeners?.();
     if (this.selectedProject() && typeof document !== 'undefined') {
       document.body.style.overflow = '';
@@ -591,6 +1269,7 @@ export class ProjectsComponent implements OnDestroy {
       }
       return; // Freeze carousel interactions when modal is open
     }
+    if (this.showcase()) return; // the pinned index is driven by scrolling, not the arrow keys
     const target = event.target instanceof Element ? event.target : null;
     const typing = !!target?.closest('input, textarea, select, [contenteditable="true"]');
     if (typing || !this.isOnScreen() || event.altKey || event.ctrlKey || event.metaKey) return;

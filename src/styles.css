@@ -154,7 +154,8 @@
 
   /* Side reveals start translated past the viewport edge; clip them so the page
      never scrolls sideways. clip (unlike hidden) keeps position: sticky working. */
-  body {
+  body,
+  main {
     overflow-x: clip;
   }
 

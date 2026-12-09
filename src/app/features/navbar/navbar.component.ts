@@ -197,7 +197,7 @@ export class NavbarComponent implements OnInit, OnDestroy {
     { id: 'green',  name: 'Green',  bg: 'bg-green-500' },
   ];
 
-  private observer: IntersectionObserver | null = null;
+  private removeSectionWatch?: () => void;
 
   private ngZone = inject(NgZone);
   private menuClose = viewChild<ElementRef<HTMLButtonElement>>('menuClose');
@@ -222,38 +222,41 @@ export class NavbarComponent implements OnInit, OnDestroy {
         );
       });
       // Give the DOM time to render all sections
-      setTimeout(() => this.initSectionObserver(), 400);
+      setTimeout(() => this.watchSections(), 400);
     }
   }
 
-  private initSectionObserver() {
-    this.observer = new IntersectionObserver(
-      (entries) => {
-        // Pick the entry that is most visible
-        const best = entries
-          .filter(e => e.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-
-        if (best) {
-          this.activeSection.set(best.target.id);
-        }
-      },
-      {
-        root: null,
-        threshold: [0.2, 0.4, 0.6],
-        rootMargin: '-10% 0px -35% 0px',
+  /**
+   * The current section is the last one whose top has passed a line 40% down the
+   * screen. Unlike an intersection ratio this works for sections taller than the
+   * screen (the pinned Projects scenes), and at the very bottom it picks the last one.
+   */
+  private watchSections() {
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const line = window.innerHeight * 0.4;
+      const atBottom = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
+      let current = this.navLinks[0].id;
+      for (const link of this.navLinks) {
+        const el = document.getElementById(link.id);
+        if (el && el.getBoundingClientRect().top <= line) current = link.id;
       }
-    );
-
-    this.navLinks.forEach(link => {
-      const el = document.getElementById(link.id);
-      if (el) {
-        this.observer!.observe(el);
-      }
-    });
+      if (atBottom) current = this.navLinks[this.navLinks.length - 1].id;
+      if (current !== this.activeSection()) this.ngZone.run(() => this.activeSection.set(current));
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    this.ngZone.runOutsideAngular(() => window.addEventListener('scroll', schedule, { passive: true }));
+    this.removeSectionWatch = () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', schedule);
+    };
+    update();
   }
 
   ngOnDestroy() {
-    this.observer?.disconnect();
+    this.removeSectionWatch?.();
   }
 }
