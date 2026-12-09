@@ -707,6 +707,18 @@ app-skills {
    ACCESSIBILITY & COMFORT
    ================================================================ */
 
+/* Wide screens use the scroll ruler on the right edge (ScrollRulerComponent) as the
+   page's scrollbar, so the browser's own is hidden at the same breakpoint. */
+@media (min-width: 1024px) {
+  html {
+    scrollbar-width: none;
+  }
+
+  html::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 /* While the logo intro plays, the navbar logo waits for the flying mark to land on it. */
 html.intro-running nav a[aria-label^='Youssef Ezzat'] {
   opacity: 0;

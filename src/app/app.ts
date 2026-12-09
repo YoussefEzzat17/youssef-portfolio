@@ -69,7 +69,7 @@ import { IntroComponent } from './shared/components/intro/intro.component';
           type="button"
           (click)="scrollToTop()"
           aria-label="Back to top"
-          class="fixed bottom-4 right-4 md:bottom-8 md:right-8 p-3 md:p-4 bg-primary-600 text-white rounded-full shadow-2xl hover:bg-primary-700 transition-all z-40 animate-in fade-in zoom-in"
+          class="fixed bottom-4 right-4 md:bottom-8 md:right-8 lg:right-16 p-3 md:p-4 bg-primary-600 text-white rounded-full shadow-2xl hover:bg-primary-700 transition-all z-40 animate-in fade-in zoom-in"
         >
           <svg class="w-5 h-5 md:w-6 md:h-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M5 15l7-7 7 7"></path>

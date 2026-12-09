@@ -10,6 +10,21 @@ import { HeroRobotComponent } from './hero-robot.component';
  */
 const SPLINE_SCENE = 'https://prod.spline.design/kZDDjO5HuC9GJUM2/scene.splinecode';
 
+/** Spline is about 2 MB: only for desktop with a mouse, motion allowed, and a decent connection. */
+function canUseSpline(): boolean {
+  if (!window.matchMedia('(min-width: 1024px) and (hover: hover) and (pointer: fine)').matches) return false;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+  const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+  return !connection?.saveData && !/(^|slow-)(2g|3g)$/.test(connection?.effectiveType ?? '');
+}
+
+/**
+ * The Spline runtime is shipped as-is (copied from node_modules by angular.json) and
+ * imported by URL. Bundled by the Angular build, it loses the helper modules it loads
+ * at run time (process.js, bevel.js), and the scene renders but never animates.
+ */
+const SPLINE_RUNTIME = '/vendor/spline/runtime.js';
+
 interface SplineApp {
   load(url: string): Promise<void>;
   play(): void;
@@ -62,13 +77,21 @@ interface SplineApp {
             </div>
           </div>
 
+          <!-- Desktop only: the Spline robot, loaded after the page settles. It shares the right-hand
+               grid cell with the CSS robot (what phones, slow connections and reduced motion get).
+               It must sit outside .hero-visual: nested in there the scene renders but never moves. -->
+          <div #splineWrap class="robot-spline" [class.is-ready]="splineReady()" aria-hidden="true">
+            <canvas #splineCanvas></canvas>
+          </div>
+
           <!-- Right: a robot that watches the cursor; on scroll it splits down the middle -->
           <div class="hero-visual" aria-hidden="true">
-            <div #rig class="robot-stage" [class.is-spline]="splineReady()">
-              <div #halo class="robot-halo"></div>
-              <!-- Desktop only: the Spline robot, loaded after the page settles; the CSS robot below
-                   is what phones, slow connections and reduced motion get, and what shows until then -->
-              <div #splineWrap class="robot-spline"><canvas #splineCanvas></canvas></div>
+            <div
+              #rig
+              class="robot-stage"
+              [class.is-spline]="splineReady()"
+              [class.awaiting-spline]="splinePlanned && !splineReady() && !splineFailed()"
+            >
               <div #halfLeft class="robot-half robot-half--left"><app-hero-robot /></div>
               <div #halfRight class="robot-half robot-half--right"><app-hero-robot /></div>
             </div>
@@ -161,14 +184,6 @@ interface SplineApp {
       --u: 1.75cqw;
     }
 
-    .robot-halo {
-      position: absolute;
-      inset: 8%;
-      border-radius: 50%;
-      border: 1px solid var(--border-main);
-      background: radial-gradient(closest-side, rgb(59 130 246 / 0.14), transparent);
-    }
-
     /* Each half draws the whole robot clipped to its side; together they read as one. */
     .robot-half {
       position: absolute;
@@ -187,9 +202,8 @@ interface SplineApp {
        opens a gap down the middle on scroll, so it splits like the CSS robot does. */
     .robot-spline {
       --gap: 0%;
-      position: absolute;
+      display: none;
       pointer-events: none;
-      inset: -14% -16% -22%;
       opacity: 0;
       transition: opacity 0.9s ease;
       -webkit-mask-image: linear-gradient(
@@ -218,10 +232,28 @@ interface SplineApp {
       pointer-events: none;
     }
 
-    .robot-stage.is-spline .robot-spline {
+    .robot-spline.is-ready {
       opacity: 1;
     }
 
+    @media (min-width: 1024px) {
+      .robot-spline {
+        display: block;
+        grid-column: 2;
+        grid-row: 1;
+        justify-self: center;
+        align-self: center;
+        position: relative;
+        z-index: 1;
+        width: min(125%, 42rem);
+        aspect-ratio: 0.97;
+        margin-top: 6%;
+      }
+    }
+
+    /* On desktop the Spline robot is on its way: keep the CSS one out of sight so
+       it never flashes up first. It only appears if Spline fails or is too slow. */
+    .robot-stage.awaiting-spline .robot-half,
     .robot-stage.is-spline .robot-half {
       opacity: 0;
       visibility: hidden;
@@ -354,6 +386,12 @@ interface SplineApp {
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
         gap: 4rem;
       }
+
+      /* Copy left; the CSS robot and the Spline canvas share the right-hand cell. */
+      .hero-visual {
+        grid-column: 2;
+        grid-row: 1;
+      }
     }
 
     @media (max-width: 1023px) {
@@ -373,7 +411,6 @@ export class HeroComponent implements AfterViewInit, OnDestroy {
   private hero = viewChild.required<ElementRef<HTMLElement>>('hero');
   private copy = viewChild.required<ElementRef<HTMLElement>>('copy');
   private rig = viewChild.required<ElementRef<HTMLElement>>('rig');
-  private halo = viewChild.required<ElementRef<HTMLElement>>('halo');
   private halfLeft = viewChild.required<ElementRef<HTMLElement>>('halfLeft');
   private halfRight = viewChild.required<ElementRef<HTMLElement>>('halfRight');
   private hint = viewChild.required<ElementRef<HTMLElement>>('hint');
@@ -384,8 +421,12 @@ export class HeroComponent implements AfterViewInit, OnDestroy {
   private spline?: SplineApp;
   private stopSplineWatch?: () => void;
 
+  /** Whether this visit will try the Spline robot; decided before the first render. */
+  readonly splinePlanned = typeof window !== 'undefined' && canUseSpline();
   /** True once the Spline robot has loaded and replaced the CSS one. */
   readonly splineReady = signal(false);
+  /** True when Spline failed or took too long; the CSS robot shows instead. */
+  readonly splineFailed = signal(false);
   private revertScene?: () => void;
   private stopGaze?: () => void;
   private destroyed = false;
@@ -396,7 +437,7 @@ export class HeroComponent implements AfterViewInit, OnDestroy {
     this.motion.whenReady().then((kit) => {
       if (!kit || this.destroyed || !this.motion.isDesktop) return;
       this.buildScene(kit.gsap);
-      this.ngZone.runOutsideAngular(() => this.loadSpline());
+      if (this.splinePlanned) this.ngZone.runOutsideAngular(() => this.loadSpline());
     });
   }
 
@@ -465,14 +506,13 @@ export class HeroComponent implements AfterViewInit, OnDestroy {
   }
 
   /**
-   * Swaps in the Spline robot (about 2 MB with its engine), but only where it is
-   * worth it: desktop with a mouse (checked by the caller), no data saver, not a
-   * slow connection, and only after the intro has finished and the page is idle.
-   * It renders only while on screen.
+   * Swaps in the Spline robot (about 2 MB with its engine) where canUseSpline()
+   * allows it, only after the intro has finished and the page is idle. It renders
+   * only while on screen.
    */
   private async loadSpline() {
-    const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
-    if (connection?.saveData || /(^|slow-)(2g|3g)$/.test(connection?.effectiveType ?? '')) return;
+    // Never leave the stage empty: if the scene is not up in time, show the CSS robot.
+    const fallback = setTimeout(() => this.ngZone.run(() => this.splineFailed.set(true)), 9000);
 
     await this.introFinished();
     await new Promise<void>((resolve) =>
@@ -481,8 +521,10 @@ export class HeroComponent implements AfterViewInit, OnDestroy {
     if (this.destroyed) return;
 
     try {
-      const { Application } = await import('@splinetool/runtime');
-      const app: SplineApp = new Application(this.splineCanvas().nativeElement);
+      const runtime: { Application: new (canvas: HTMLCanvasElement) => SplineApp } = await import(
+        /* @vite-ignore */ SPLINE_RUNTIME
+      );
+      const app = new runtime.Application(this.splineCanvas().nativeElement);
       await app.load(SPLINE_SCENE);
       if (this.destroyed) {
         app.dispose();
@@ -490,16 +532,42 @@ export class HeroComponent implements AfterViewInit, OnDestroy {
       }
       this.spline = app;
     } catch {
-      return; // The CSS robot simply stays.
+      clearTimeout(fallback);
+      this.ngZone.run(() => this.splineFailed.set(true));
+      return;
     }
 
+    clearTimeout(fallback);
     this.ngZone.run(() => this.splineReady.set(true));
     // The CSS robot is hidden now; stop steering it.
     this.stopGaze?.();
 
+    // The scene follows pointer moves made on its canvas, but the canvas ignores the
+    // pointer (so the page scrolls over it). Hand it every real move on the page, so
+    // the robot watches the cursor wherever it is. Not bubbling, so it cannot loop.
+    const canvas = this.splineCanvas().nativeElement;
+    const forward = (event: PointerEvent) => {
+      if (!event.isTrusted) return;
+      canvas.dispatchEvent(
+        new PointerEvent('pointermove', {
+          clientX: event.clientX,
+          clientY: event.clientY,
+          screenX: event.screenX,
+          screenY: event.screenY,
+          pointerId: event.pointerId,
+          pointerType: event.pointerType,
+          isPrimary: event.isPrimary,
+        }),
+      );
+    };
+    window.addEventListener('pointermove', forward, { passive: true });
+
     const observer = new IntersectionObserver(([entry]) => (entry.isIntersecting ? this.spline?.play() : this.spline?.stop()));
     observer.observe(this.rig().nativeElement);
-    this.stopSplineWatch = () => observer.disconnect();
+    this.stopSplineWatch = () => {
+      observer.disconnect();
+      window.removeEventListener('pointermove', forward);
+    };
   }
 
   /** Resolves once the logo intro has handed over (immediately if it is not running). */
@@ -548,8 +616,7 @@ export class HeroComponent implements AfterViewInit, OnDestroy {
       timeline
         .fromTo(this.copy().nativeElement, { x: 0, y: 0, opacity: 1 }, { x: -90, opacity: 0, duration: 0.3 }, 0)
         .fromTo([this.cue().nativeElement, this.hint().nativeElement], { opacity: 1 }, { opacity: 0, duration: 0.15 }, 0)
-        .fromTo(rig, { x: 0, y: 0, scale: 1 }, { x: toCentre, scale: 1.1, duration: 0.4, ease: 'power2.inOut' }, 0)
-        .fromTo(this.halo().nativeElement, { opacity: 1, scale: 1 }, { opacity: 0, scale: 1.3, duration: 0.3 }, 0.4)
+        .fromTo([rig, this.splineWrap().nativeElement], { x: 0, y: 0, scale: 1 }, { x: toCentre, scale: 1.1, duration: 0.4, ease: 'power2.inOut' }, 0)
         .fromTo(
           this.halfLeft().nativeElement,
           { x: 0, rotate: 0 },

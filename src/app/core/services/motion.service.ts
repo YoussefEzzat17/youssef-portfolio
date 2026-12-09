@@ -40,14 +40,14 @@ export class MotionService implements OnDestroy {
   }
 
   /** Scrolls to a section or to the top, through Lenis when it is running. */
-  scrollTo(target: string | number) {
+  scrollTo(target: string | number, options: { immediate?: boolean } = {}) {
     if (typeof window === 'undefined') return;
     if (this.lenis) {
       // Lenis already honours the CSS scroll-padding-top that clears the fixed navbar.
-      this.lenis.scrollTo(target);
+      this.lenis.scrollTo(target, { immediate: options.immediate });
       return;
     }
-    const behavior: ScrollBehavior = this.prefersReducedMotion ? 'auto' : 'smooth';
+    const behavior: ScrollBehavior = options.immediate || this.prefersReducedMotion ? 'auto' : 'smooth';
     if (typeof target === 'number') {
       window.scrollTo({ top: target, behavior });
     } else {

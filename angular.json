@@ -23,6 +23,12 @@
               {
                 "glob": "**/*",
                 "input": "public"
+              },
+              {
+                "glob": "**/*",
+                "input": "node_modules/@splinetool/runtime/build",
+                "output": "vendor/spline",
+                "ignore": ["**/*standalone*", "**/*.br", "**/*.gz", "**/*.cjs", "**/*.map"]
               }
             ],
             "styles": ["src/styles.css"],
