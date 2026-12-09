@@ -693,6 +693,18 @@ app-skills {
    ACCESSIBILITY & COMFORT
    ================================================================ */
 
+/* On desktop the hero stays pinned and About slides up over it as a sheet
+   (see HeroComponent), so About needs its own opaque surface and a top edge. */
+@media (min-width: 1024px) {
+  #about {
+    z-index: 2;
+    background: var(--bg-main);
+    border-top: 1px solid var(--border-main);
+    border-radius: 2.5rem 2.5rem 0 0;
+    box-shadow: 0 -32px 64px -24px rgb(2 6 23 / 0.45);
+  }
+}
+
 /* Anchored sections land below the fixed navbar. */
 html {
   scroll-padding-top: 88px;

@@ -25,7 +25,7 @@ interface FloatingShot {
   template: `
     <section id="home" #hero class="hero relative">
       <div class="hero-stage relative min-h-[100svh] overflow-hidden">
-        <!-- Project shots floating in depth; the camera flies through them on scroll -->
+        <!-- Project shots floating in depth; on scroll they burst outward past the edges -->
         <div class="hero-space" aria-hidden="true">
           <div #layer class="hero-layer">
             @for (shot of shots; track shot.src; let i = $index) {
@@ -43,14 +43,16 @@ interface FloatingShot {
                 [style.--mw]="shot.mobile?.w"
                 [style.--i]="i"
               >
-                <img
-                  [src]="shot.src"
-                  [width]="shot.width"
-                  [height]="shot.height"
-                  alt=""
-                  decoding="async"
-                  fetchpriority="low"
-                />
+                <div class="hero-shot__card">
+                  <img
+                    [src]="shot.src"
+                    [width]="shot.width"
+                    [height]="shot.height"
+                    alt=""
+                    decoding="async"
+                    fetchpriority="low"
+                  />
+                </div>
               </figure>
             }
           </div>
@@ -130,6 +132,7 @@ interface FloatingShot {
       transform-style: preserve-3d;
     }
 
+    /* The figure places the shot in depth; its card is what the scroll scene moves. */
     .hero-shot {
       position: absolute;
       left: var(--x);
@@ -137,16 +140,20 @@ interface FloatingShot {
       width: var(--w);
       margin: 0;
       transform: translate3d(0, 0, var(--z)) rotate(var(--r));
+      transform-style: preserve-3d;
+      animation: hero-shot-in 1.1s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+      animation-delay: calc(0.15s + var(--i) * 0.06s);
+    }
+
+    .hero-shot__card {
       border-radius: 14px;
       overflow: hidden;
       border: 1px solid var(--border-main);
       background: var(--bg-card);
       box-shadow: 0 24px 48px -20px rgb(2 6 23 / 0.55);
-      animation: hero-shot-in 1.1s cubic-bezier(0.16, 1, 0.3, 1) backwards;
-      animation-delay: calc(0.15s + var(--i) * 0.06s);
     }
 
-    .hero-shot--phone {
+    .hero-shot--phone .hero-shot__card {
       border-radius: 22px;
       border-width: 3px;
     }
@@ -365,24 +372,44 @@ export class HeroComponent implements AfterViewInit, OnDestroy {
       const { gsap } = kit;
 
       const ctx = gsap.context(() => {
-        // The stage stays pinned while the camera flies through the shots and the
-        // name splits apart; then the page carries on into About.
+        // The stage stays pinned while the name splits apart and every shot bursts
+        // outward from the centre, past the edges. No single shot ever fills the screen.
+        const layer = this.layer().nativeElement;
+        const cards = gsap.utils.toArray<HTMLElement>('.hero-shot__card');
+        // Measured from the shot's slot in the stage, so the scene is right whatever
+        // the scroll position when it is built; recomputed on resize.
+        const outward = (card: HTMLElement, axis: 'x' | 'y') => {
+          const slot = card.parentElement as HTMLElement;
+          const centre = axis === 'x' ? slot.offsetLeft + slot.offsetWidth / 2 : slot.offsetTop + slot.offsetHeight / 2;
+          const size = axis === 'x' ? layer.clientWidth : layer.clientHeight;
+          return (centre - size * (axis === 'x' ? 0.5 : 0.45)) * 1.1;
+        };
+
         const timeline = gsap.timeline({
           defaults: { ease: 'none' },
           scrollTrigger: {
             trigger: this.hero().nativeElement,
             start: 'top top',
-            end: '+=110%',
+            end: '+=100%',
             scrub: 0.6,
             pin: true,
+            // No spacer: About slides up over the pinned stage while the name splits
+            // and the shots burst, so there is never an empty screen in between.
+            pinSpacing: false,
+            invalidateOnRefresh: true,
           },
         });
 
         // fromTo with explicit starts: the entrance keyframes may still be running
         // when this is built, and GSAP must not record their in-between values.
         timeline
-          .fromTo(this.layer().nativeElement, { z: 0 }, { z: 820 }, 0)
-          .fromTo(this.layer().nativeElement, { opacity: 1 }, { opacity: 0, duration: 0.35 }, 0.55)
+          .fromTo(
+            cards,
+            { x: 0, y: 0, z: 0 },
+            { x: (_: number, card: HTMLElement) => outward(card, 'x'), y: (_: number, card: HTMLElement) => outward(card, 'y'), z: 220, ease: 'power1.in' },
+            0,
+          )
+          .fromTo(cards, { opacity: 1 }, { opacity: 0, duration: 0.4 }, 0.6)
           .fromTo(this.wordLeft().nativeElement, { xPercent: 0, opacity: 1 }, { xPercent: -55, opacity: 0 }, 0)
           .fromTo(this.wordRight().nativeElement, { xPercent: 0, opacity: 1 }, { xPercent: 55, opacity: 0 }, 0)
           .fromTo(this.meta().nativeElement, { y: 0, opacity: 1 }, { y: -48, opacity: 0, duration: 0.45 }, 0)
