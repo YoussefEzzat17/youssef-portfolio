@@ -35,7 +35,6 @@
    5.  NAVBAR — Desktop Links
    6.  NAVBAR — Mobile Drawer Links
    7.  NAVBAR — Drawer Animations
-   8.  HERO — Keyboard Grid Pattern
    9.  CONTEXT MENU — Appear Animation
    10. LOGO / BRAND Animations
        10a. Y Letter  (slide-fade-in)
@@ -44,12 +43,9 @@
        10d. Hover Effects on Logo Group
        10e. "Ezzat" Slide-Up Glow
    11. HERO — Floating & Blob Animations
-   12. HERO — 3D Laptop Shadow & Glow
    13. SKILLS — Marquee Scroll
    14. PROJECTS — Project Tag & View-Details Button
    15. PROJECTS — Modal Animations
-   16. CONTACT — Cursor Blink
-   17. FOOTER — Floating Card
    ================================================================ */
 
 
@@ -427,33 +423,6 @@ app-skills {
 
 
 /* ================================================================
-   8. HERO — Keyboard Grid Pattern
-   Uses repeating CSS gradients to mimic keyboard key rows
-   on the laptop mockup in the hero section.
-   ================================================================ */
-
-.keyboard-grid {
-  background-image:
-    /* Vertical key separators */
-    repeating-linear-gradient(
-      90deg,
-      rgba(255,255,255,0.08) 0px,
-      rgba(255,255,255,0.08) 1px,
-      transparent 1px,
-      transparent 6px
-    ),
-    /* Horizontal row separators */
-    repeating-linear-gradient(
-      0deg,
-      rgba(255,255,255,0.08) 0px,
-      rgba(255,255,255,0.08) 1px,
-      transparent 1px,
-      transparent 3px
-    );
-}
-
-
-/* ================================================================
    9. CONTEXT MENU — Appear Animation
    Triggered when the custom right-click menu becomes visible.
    ================================================================ */
@@ -598,60 +567,6 @@ app-skills {
 
 
 /* ================================================================
-   12. HERO — 3D Laptop Shadow & Glow
-   ================================================================ */
-
-/* Drop-shadow on the laptop image for a 3D lifted look */
-.hero-3d-shadow {
-  filter: drop-shadow(0 10px 10px rgba(0, 0, 0, 0.2))
-          drop-shadow(0 20px 40px rgba(0, 0, 0, 0.15));
-  transition: all 0.5s ease;
-}
-
-/* Radial glow behind the hero image, tinted with the current primary color */
-.hero-subject-glow {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 100%;
-  height: 100%;
-  background: radial-gradient(circle, var(--primary-600) 0%, transparent 70%);
-  opacity: 0.15;
-  filter: blur(60px);
-  z-index: -1;
-  pointer-events: none;
-}
-
-/* Elliptical shadow projected on the "ground" below the image */
-.ground-shadow {
-  width: 70%;
-  height: 20px;
-  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.35) 0%, transparent 70%);
-  filter: blur(10px);
-  border-radius: 50%;
-  position: absolute;
-  bottom: -5%;
-  left: 15%;
-  z-index: -1;
-  transition: all 0.5s ease-in-out;
-}
-
-/* Hover intensifies both shadows */
-.group:hover .hero-3d-shadow {
-  filter: drop-shadow(0 15px 15px rgba(0, 0, 0, 0.3))
-          drop-shadow(0 30px 60px rgba(0, 0, 0, 0.25));
-  transform: scale(1.02);
-}
-
-.group:hover .ground-shadow {
-  transform: scale(1.15);
-  opacity: 0.5;
-  filter: blur(12px);
-}
-
-
-/* ================================================================
    13. SKILLS — Marquee Scroll
    ================================================================ */
 
@@ -773,37 +688,6 @@ app-skills {
   animation: modalScaleUp 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
 }
 
-
-/* ================================================================
-   16. CONTACT / HERO — Cursor Blink
-   Simulates a blinking text-cursor after the typed hero text.
-   ================================================================ */
-
-.cursor-blink {
-  border-right: 4px solid var(--primary-400);
-  animation: blink 1s step-end infinite;
-}
-
-@keyframes blink {
-  from, to { border-color: transparent; }
-  50%       { border-color: var(--primary-400); }
-}
-
-
-/* ================================================================
-   17. FOOTER / HERO — Floating Card Animation
-   Used for the floating code card in the hero section.
-   ================================================================ */
-
-.animate-float-card {
-  animation: floatCard 5s ease-in-out infinite;
-  will-change: transform;
-}
-
-@keyframes floatCard {
-  0%, 100% { transform: translateY(0); }
-  50%       { transform: translateY(-8px); }
-}
 
 /* ================================================================
    ACCESSIBILITY & COMFORT
