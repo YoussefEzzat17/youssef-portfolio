@@ -1,63 +1,15 @@
 import { AfterViewInit, Component, ElementRef, OnDestroy, inject, viewChild } from '@angular/core';
 import { ButtonComponent } from '../../shared/components/button/button.component';
 import { MotionService } from '../../core/services/motion.service';
-
-/** One screenshot floating in the hero's 3D space. Positions are % of the stage. */
-interface FloatingShot {
-  src: string;
-  width: number;
-  height: number;
-  /** Desktop placement and depth. */
-  x: string;
-  y: string;
-  w: string;
-  z: number;
-  r: number;
-  /** Phone placement, or null to leave the shot out on small screens. */
-  mobile: { x: string; y: string; w: string } | null;
-  phone?: boolean;
-}
+import { HeroVisualComponent } from './hero-visual.component';
 
 @Component({
   selector: 'app-hero',
   standalone: true,
-  imports: [ButtonComponent],
+  imports: [ButtonComponent, HeroVisualComponent],
   template: `
     <section id="home" #hero class="hero relative">
       <div class="hero-stage relative min-h-[100svh] overflow-hidden">
-        <!-- Project shots floating in depth; on scroll they burst outward past the edges -->
-        <div class="hero-space" aria-hidden="true">
-          <div #layer class="hero-layer">
-            @for (shot of shots; track shot.src; let i = $index) {
-              <figure
-                class="hero-shot"
-                [class.hero-shot--phone]="shot.phone"
-                [class.hero-shot--desktop-only]="!shot.mobile"
-                [style.--x]="shot.x"
-                [style.--y]="shot.y"
-                [style.--w]="shot.w"
-                [style.--z.px]="shot.z"
-                [style.--r.deg]="shot.r"
-                [style.--mx]="shot.mobile?.x"
-                [style.--my]="shot.mobile?.y"
-                [style.--mw]="shot.mobile?.w"
-                [style.--i]="i"
-              >
-                <div class="hero-shot__card">
-                  <img
-                    [src]="shot.src"
-                    [width]="shot.width"
-                    [height]="shot.height"
-                    alt=""
-                    decoding="async"
-                    fetchpriority="low"
-                  />
-                </div>
-              </figure>
-            }
-          </div>
-        </div>
-
         <div class="hero-content container mx-auto px-6 relative z-10">
           <h1 class="hero-name font-display font-bold text-text-main">
             <!-- &ngsp; keeps a real space between the words for screen readers and copy-paste -->
@@ -65,16 +17,16 @@ interface FloatingShot {
             <span class="sr-only">, Frontend Developer</span>
           </h1>
 
-          <div #meta class="hero-meta">
-            <div class="max-w-md">
+          <div class="hero-row">
+            <div #meta class="hero-meta">
               <p class="font-display text-xl md:text-2xl font-semibold text-text-main mb-3">
                 Frontend Developer <span class="text-primary-600 dark:text-primary-400">· Angular</span>
               </p>
-              <p class="text-base md:text-lg text-text-muted leading-relaxed mb-7">
+              <p class="text-base md:text-lg text-text-muted leading-relaxed mb-7 max-w-md">
                 Building fast, scalable, and pixel-perfect user interfaces. Focused on performance,
                 clean code, and seamless user experience.
               </p>
-              <div class="flex flex-col sm:flex-row gap-3">
+              <div class="flex flex-col sm:flex-row gap-3 mb-6">
                 <app-button variant="primary" size="md" (click)="scrollTo('#projects')">
                   View Projects
                   <svg class="ml-2 w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -93,12 +45,15 @@ interface FloatingShot {
                   </svg>
                 </app-button>
               </div>
+              <p class="hero-status text-sm text-text-muted">
+                <span class="hero-status__dot" aria-hidden="true"></span>
+                Available for freelance &amp; full-time
+              </p>
             </div>
 
-            <p class="hero-status text-sm text-text-muted">
-              <span class="hero-status__dot" aria-hidden="true"></span>
-              Available for freelance &amp; full-time
-            </p>
+            <div #visual class="hero-visual">
+              <app-hero-visual />
+            </div>
           </div>
         </div>
 
@@ -115,83 +70,26 @@ interface FloatingShot {
       align-items: stretch;
     }
 
-    /* ── 3D space ──
-       Entrance keyframes use fill-mode backwards: once they finish they let go of
-       opacity, so the scroll scene's inline styles can take over. */
-    .hero-space {
-      position: absolute;
-      inset: 0;
-      perspective: 1100px;
-      perspective-origin: 50% 45%;
-      pointer-events: none;
-    }
-
-    .hero-layer {
-      position: absolute;
-      inset: 0;
-      transform-style: preserve-3d;
-    }
-
-    /* The figure places the shot in depth; its card is what the scroll scene moves. */
-    .hero-shot {
-      position: absolute;
-      left: var(--x);
-      top: var(--y);
-      width: var(--w);
-      margin: 0;
-      transform: translate3d(0, 0, var(--z)) rotate(var(--r));
-      transform-style: preserve-3d;
-      animation: hero-shot-in 1.1s cubic-bezier(0.16, 1, 0.3, 1) backwards;
-      animation-delay: calc(0.15s + var(--i) * 0.06s);
-    }
-
-    .hero-shot__card {
-      border-radius: 14px;
-      overflow: hidden;
-      border: 1px solid var(--border-main);
-      background: var(--bg-card);
-      box-shadow: 0 24px 48px -20px rgb(2 6 23 / 0.55);
-    }
-
-    .hero-shot--phone .hero-shot__card {
-      border-radius: 22px;
-      border-width: 3px;
-    }
-
-    .hero-shot img {
-      display: block;
-      width: 100%;
-      height: auto;
-    }
-
-    @keyframes hero-shot-in {
-      from {
-        opacity: 0;
-        translate: 0 0 -700px;
-      }
-      to {
-        opacity: 1;
-        translate: 0 0 0;
-      }
-    }
-
-    /* ── Name ── */
     .hero-content {
       display: flex;
       flex-direction: column;
       justify-content: center;
-      padding-top: 7rem;
-      padding-bottom: 6rem;
+      padding-top: 6rem;
+      padding-bottom: 5.5rem;
       min-height: 100svh;
     }
 
+    /* ── Name: one word each side; on scroll they slide apart ──
+       Entrance keyframes use fill-mode backwards: once they finish they let go of
+       opacity and translate, so the scroll scene's inline styles can take over. */
     .hero-name {
       display: flex;
       flex-direction: column;
-      font-size: clamp(4rem, 15vw, 11.5rem);
+      /* Bound by height too, so the whole stage fits on short laptop screens. */
+      font-size: clamp(3.75rem, min(11vw, 16vh), 9.25rem);
       line-height: 0.88;
       letter-spacing: -0.04em;
-      margin-bottom: clamp(2rem, 5vh, 3.5rem);
+      margin-bottom: clamp(1.75rem, 4vh, 3rem);
     }
 
     .hero-word {
@@ -221,22 +119,37 @@ interface FloatingShot {
       }
     }
 
-    .hero-meta {
-      display: flex;
-      flex-direction: column;
-      gap: 2rem;
-      animation: hero-meta-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.25s backwards;
+    /* ── Copy on the left, the code editor on the right ── */
+    .hero-row {
+      display: grid;
+      gap: 2.5rem;
+      align-items: end;
     }
 
-    @keyframes hero-meta-in {
+    .hero-meta {
+      animation: hero-rise-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.25s backwards;
+    }
+
+    .hero-visual {
+      animation: hero-rise-in 1s cubic-bezier(0.16, 1, 0.3, 1) 0.35s backwards;
+    }
+
+    @keyframes hero-rise-in {
       from {
         opacity: 0;
-        translate: 0 24px;
+        translate: 0 32px;
       }
       to {
         opacity: 1;
         translate: 0 0;
       }
+    }
+
+    /* Hold the entrance until the logo intro hands over (see IntroComponent). */
+    :host-context(html.intro-running) .hero-word,
+    :host-context(html.intro-running) .hero-meta,
+    :host-context(html.intro-running) .hero-visual {
+      animation-play-state: paused;
     }
 
     .hero-status {
@@ -312,39 +225,21 @@ interface FloatingShot {
       }
     }
 
-    /* Hold the entrance until the logo intro hands over (see IntroComponent). */
-    :host-context(html.intro-running) .hero-shot,
-    :host-context(html.intro-running) .hero-word,
-    :host-context(html.intro-running) .hero-meta {
-      animation-play-state: paused;
-    }
-
-    @media (min-width: 768px) {
-      .hero-meta {
-        flex-direction: row;
-        align-items: flex-end;
-        justify-content: space-between;
+    @media (min-width: 1024px) {
+      .hero-row {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 4rem;
       }
     }
 
-    /* ── Phones: fewer, smaller shots above the name ── */
-    @media (max-width: 767px) {
-      .hero-shot {
-        left: var(--mx);
-        top: var(--my);
-        width: var(--mw);
-      }
-
-      .hero-shot--desktop-only {
-        display: none;
-      }
-
+    @media (min-width: 1024px) and (max-height: 820px) {
       .hero-content {
-        justify-content: flex-end;
-        padding-top: 16rem;
-        padding-bottom: 7rem;
+        padding-top: 5.5rem;
+        padding-bottom: 3rem;
       }
+    }
 
+    @media (max-width: 1023px) {
       .hero-cue {
         display: none;
       }
@@ -354,24 +249,13 @@ interface FloatingShot {
 export class HeroComponent implements AfterViewInit, OnDestroy {
   private motion = inject(MotionService);
   private hero = viewChild.required<ElementRef<HTMLElement>>('hero');
-  private layer = viewChild.required<ElementRef<HTMLElement>>('layer');
   private wordLeft = viewChild.required<ElementRef<HTMLElement>>('wordLeft');
   private wordRight = viewChild.required<ElementRef<HTMLElement>>('wordRight');
   private meta = viewChild.required<ElementRef<HTMLElement>>('meta');
+  private visual = viewChild.required<ElementRef<HTMLElement>>('visual');
   private cue = viewChild.required<ElementRef<HTMLElement>>('cue');
   private revertScene?: () => void;
   private destroyed = false;
-
-  readonly shots: FloatingShot[] = [
-    { src: 'img/yummy-640.webp', width: 640, height: 324, x: '45%', y: '5%', w: '14rem', z: -200, r: -4, mobile: { x: '-6%', y: '12%', w: '11rem' } },
-    { src: 'img/angular-lab/phone-dashboard-390.webp', width: 390, height: 844, x: '62%', y: '14%', w: '7.5rem', z: -420, r: 4, phone: true, mobile: { x: '40%', y: '8%', w: '5.2rem' } },
-    { src: 'img/movie-app-640.webp', width: 640, height: 327, x: '73%', y: '8%', w: '17rem', z: -120, r: 6, mobile: { x: '66%', y: '13%', w: '10rem' } },
-    { src: 'img/angular-lab/desktop-learn-signals-640.webp', width: 640, height: 400, x: '16%', y: '45%', w: '13rem', z: -700, r: -3, mobile: null },
-    { src: 'img/vuestock-640.webp', width: 640, height: 328, x: '46%', y: '65%', w: '16rem', z: -260, r: 4, mobile: null },
-    { src: 'img/angular-lab/phone-journey-390.webp', width: 390, height: 844, x: '87%', y: '60%', w: '6.5rem', z: -380, r: -6, phone: true, mobile: null },
-    { src: 'img/hospital-redesign-640.webp', width: 640, height: 363, x: '63%', y: '80%', w: '14rem', z: -620, r: -4, mobile: null },
-    { src: 'img/angular-lab-640.webp', width: 640, height: 400, x: '49%', y: '38%', w: '12rem', z: -950, r: 3, mobile: null },
-  ];
 
   ngAfterViewInit() {
     this.motion.whenReady().then((kit) => {
@@ -379,19 +263,9 @@ export class HeroComponent implements AfterViewInit, OnDestroy {
       const { gsap } = kit;
 
       const ctx = gsap.context(() => {
-        // The stage stays pinned while the name splits apart and every shot bursts
-        // outward from the centre, past the edges. No single shot ever fills the screen.
-        const layer = this.layer().nativeElement;
-        const cards = gsap.utils.toArray<HTMLElement>('.hero-shot__card');
-        // Measured from the shot's slot in the stage, so the scene is right whatever
-        // the scroll position when it is built; recomputed on resize.
-        const outward = (card: HTMLElement, axis: 'x' | 'y') => {
-          const slot = card.parentElement as HTMLElement;
-          const centre = axis === 'x' ? slot.offsetLeft + slot.offsetWidth / 2 : slot.offsetTop + slot.offsetHeight / 2;
-          const size = axis === 'x' ? layer.clientWidth : layer.clientHeight;
-          return (centre - size * (axis === 'x' ? 0.5 : 0.45)) * 1.1;
-        };
-
+        // The stage stays pinned while the name splits apart and the editor swings
+        // away to the right. About rises over it as a sheet (no pin spacing), so
+        // there is never an empty screen in between.
         const timeline = gsap.timeline({
           defaults: { ease: 'none' },
           scrollTrigger: {
@@ -400,26 +274,23 @@ export class HeroComponent implements AfterViewInit, OnDestroy {
             end: '+=100%',
             scrub: 0.6,
             pin: true,
-            // No spacer: About slides up over the pinned stage while the name splits
-            // and the shots burst, so there is never an empty screen in between.
             pinSpacing: false,
-            invalidateOnRefresh: true,
           },
         });
 
-        // fromTo with explicit starts: the entrance keyframes may still be running
-        // when this is built, and GSAP must not record their in-between values.
+        // fromTo with explicit starts on every axis: the entrance keyframes may still
+        // be running (or paused behind the intro) when this is built, and GSAP folds a
+        // live CSS translate into its own transform unless told where to start.
         timeline
+          .fromTo(this.wordLeft().nativeElement, { x: 0, y: 0, xPercent: 0, opacity: 1 }, { xPercent: -55, opacity: 0 }, 0)
+          .fromTo(this.wordRight().nativeElement, { x: 0, y: 0, xPercent: 0, opacity: 1 }, { xPercent: 55, opacity: 0 }, 0)
+          .fromTo(this.meta().nativeElement, { x: 0, y: 0, opacity: 1 }, { y: -48, opacity: 0, duration: 0.45 }, 0)
           .fromTo(
-            cards,
-            { x: 0, y: 0, z: 0 },
-            { x: (_: number, card: HTMLElement) => outward(card, 'x'), y: (_: number, card: HTMLElement) => outward(card, 'y'), z: 220, ease: 'power1.in' },
+            this.visual().nativeElement,
+            { x: 0, y: 0, rotateY: 0, opacity: 1, transformPerspective: 1200 },
+            { x: 180, rotateY: -22, opacity: 0, duration: 0.7, ease: 'power1.in' },
             0,
           )
-          .fromTo(cards, { opacity: 1 }, { opacity: 0, duration: 0.4 }, 0.6)
-          .fromTo(this.wordLeft().nativeElement, { xPercent: 0, opacity: 1 }, { xPercent: -55, opacity: 0 }, 0)
-          .fromTo(this.wordRight().nativeElement, { xPercent: 0, opacity: 1 }, { xPercent: 55, opacity: 0 }, 0)
-          .fromTo(this.meta().nativeElement, { y: 0, opacity: 1 }, { y: -48, opacity: 0, duration: 0.45 }, 0)
           .fromTo(this.cue().nativeElement, { opacity: 1 }, { opacity: 0, duration: 0.2 }, 0);
       }, this.hero().nativeElement);
 

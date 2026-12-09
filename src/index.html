@@ -106,12 +106,10 @@
           color = localStorage.getItem('color-theme') || color;
         } catch (e) {}
         var root = document.documentElement;
-        // First visit this session, landing on the top of the page: play the logo intro.
-        try {
-          if (!sessionStorage.getItem('intro-seen') && !location.hash && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            root.classList.add('intro-running');
-          }
-        } catch (e) {}
+        // Play the logo intro on every load, unless the visitor asked for less motion.
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          root.classList.add('intro-running');
+        }
         root.setAttribute('data-theme', theme);
         root.setAttribute('data-color', color);
         if (theme === 'dark') root.classList.add('dark');

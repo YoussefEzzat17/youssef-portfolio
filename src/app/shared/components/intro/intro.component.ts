@@ -6,13 +6,12 @@ const EASE_OUT = 'cubic-bezier(0.16, 1, 0.3, 1)';
 const EASE_IN_OUT = 'cubic-bezier(0.76, 0, 0.24, 1)';
 
 /**
- * First-visit intro: the YE. mark appears in the middle of the screen, then flies
+ * Intro: the YE. mark appears in the middle of the screen, then flies
  * into the navbar logo's place while the cover fades and the hero plays in.
  *
- * index.html decides whether it runs (first visit this session, no #section link,
- * no reduced motion) by adding `intro-running` to <html> before Angular boots,
- * so the hero and navbar can hold still until the hand-off. It never blocks
- * content for long: about 1.4 s, once per session.
+ * index.html decides whether it runs (every load, unless reduced motion is on) by
+ * adding `intro-running` to <html> before Angular boots, so the hero and navbar
+ * can hold still until the hand-off. It never blocks content for long: about 1.4 s.
  */
 @Component({
   selector: 'app-intro',
@@ -120,11 +119,6 @@ export class IntroComponent implements AfterViewInit {
 
   private finish() {
     document.documentElement.classList.remove('intro-running');
-    try {
-      sessionStorage.setItem('intro-seen', '1');
-    } catch {
-      // Private mode: the intro simply plays again next time.
-    }
     this.ngZone.run(() => this.running.set(false));
   }
 }
