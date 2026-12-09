@@ -1,7 +1,21 @@
-import { AfterViewInit, Component, ElementRef, NgZone, OnDestroy, inject, viewChild } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, NgZone, OnDestroy, inject, signal, viewChild } from '@angular/core';
 import { ButtonComponent } from '../../shared/components/button/button.component';
 import { MotionService } from '../../core/services/motion.service';
 import { HeroRobotComponent } from './hero-robot.component';
+
+/**
+ * Interactive robot scene from the Spline community (used in the 21st.dev "Spline
+ * Scene" demo). It follows the cursor by itself. Swap this for a copy remixed into
+ * your own Spline account so the site does not depend on someone else's file.
+ */
+const SPLINE_SCENE = 'https://prod.spline.design/kZDDjO5HuC9GJUM2/scene.splinecode';
+
+interface SplineApp {
+  load(url: string): Promise<void>;
+  play(): void;
+  stop(): void;
+  dispose(): void;
+}
 
 @Component({
   selector: 'app-hero',
@@ -50,8 +64,11 @@ import { HeroRobotComponent } from './hero-robot.component';
 
           <!-- Right: a robot that watches the cursor; on scroll it splits down the middle -->
           <div class="hero-visual" aria-hidden="true">
-            <div #rig class="robot-stage">
+            <div #rig class="robot-stage" [class.is-spline]="splineReady()">
               <div #halo class="robot-halo"></div>
+              <!-- Desktop only: the Spline robot, loaded after the page settles; the CSS robot below
+                   is what phones, slow connections and reduced motion get, and what shows until then -->
+              <div #splineWrap class="robot-spline"><canvas #splineCanvas></canvas></div>
               <div #halfLeft class="robot-half robot-half--left"><app-hero-robot /></div>
               <div #halfRight class="robot-half robot-half--right"><app-hero-robot /></div>
             </div>
@@ -164,6 +181,58 @@ import { HeroRobotComponent } from './hero-robot.component';
 
     .robot-half--right {
       clip-path: inset(-20% -20% -20% 50%);
+    }
+
+    /* The Spline robot fades in over the CSS one once its scene is ready. The mask
+       opens a gap down the middle on scroll, so it splits like the CSS robot does. */
+    .robot-spline {
+      --gap: 0%;
+      position: absolute;
+      pointer-events: none;
+      inset: -14% -16% -22%;
+      opacity: 0;
+      transition: opacity 0.9s ease;
+      -webkit-mask-image: linear-gradient(
+        to right,
+        #000 calc(50% - var(--gap)),
+        transparent calc(50% - var(--gap)),
+        transparent calc(50% + var(--gap)),
+        #000 calc(50% + var(--gap))
+      );
+      mask-image: linear-gradient(
+        to right,
+        #000 calc(50% - var(--gap)),
+        transparent calc(50% - var(--gap)),
+        transparent calc(50% + var(--gap)),
+        #000 calc(50% + var(--gap))
+      );
+    }
+
+    /* The scene tracks the cursor from the whole window, so neither the canvas nor
+       its wrapper needs pointer events; Spline's own wheel handlers there made
+       Lenis log preventDefault warnings on every scroll over the robot. */
+    .robot-spline canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .robot-stage.is-spline .robot-spline {
+      opacity: 1;
+    }
+
+    .robot-stage.is-spline .robot-half {
+      opacity: 0;
+      visibility: hidden;
+      transition:
+        opacity 0.6s ease,
+        visibility 0s 0.6s;
+    }
+
+    /* The Spline robot stands taller than the stage and would cover the hint. */
+    .robot-stage.is-spline + .robot-hint {
+      visibility: hidden;
     }
 
     .robot-hint {
@@ -310,6 +379,13 @@ export class HeroComponent implements AfterViewInit, OnDestroy {
   private hint = viewChild.required<ElementRef<HTMLElement>>('hint');
   private reveal = viewChild.required<ElementRef<HTMLElement>>('reveal');
   private cue = viewChild.required<ElementRef<HTMLElement>>('cue');
+  private splineWrap = viewChild.required<ElementRef<HTMLElement>>('splineWrap');
+  private splineCanvas = viewChild.required<ElementRef<HTMLCanvasElement>>('splineCanvas');
+  private spline?: SplineApp;
+  private stopSplineWatch?: () => void;
+
+  /** True once the Spline robot has loaded and replaced the CSS one. */
+  readonly splineReady = signal(false);
   private revertScene?: () => void;
   private stopGaze?: () => void;
   private destroyed = false;
@@ -320,6 +396,7 @@ export class HeroComponent implements AfterViewInit, OnDestroy {
     this.motion.whenReady().then((kit) => {
       if (!kit || this.destroyed || !this.motion.isDesktop) return;
       this.buildScene(kit.gsap);
+      this.ngZone.runOutsideAngular(() => this.loadSpline());
     });
   }
 
@@ -327,6 +404,8 @@ export class HeroComponent implements AfterViewInit, OnDestroy {
     this.destroyed = true;
     this.stopGaze?.();
     this.revertScene?.();
+    this.stopSplineWatch?.();
+    this.spline?.dispose();
   }
 
   scrollTo(id: string) {
@@ -386,6 +465,59 @@ export class HeroComponent implements AfterViewInit, OnDestroy {
   }
 
   /**
+   * Swaps in the Spline robot (about 2 MB with its engine), but only where it is
+   * worth it: desktop with a mouse (checked by the caller), no data saver, not a
+   * slow connection, and only after the intro has finished and the page is idle.
+   * It renders only while on screen.
+   */
+  private async loadSpline() {
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    if (connection?.saveData || /(^|slow-)(2g|3g)$/.test(connection?.effectiveType ?? '')) return;
+
+    await this.introFinished();
+    await new Promise<void>((resolve) =>
+      'requestIdleCallback' in window ? requestIdleCallback(() => resolve(), { timeout: 2500 }) : setTimeout(resolve, 1200),
+    );
+    if (this.destroyed) return;
+
+    try {
+      const { Application } = await import('@splinetool/runtime');
+      const app: SplineApp = new Application(this.splineCanvas().nativeElement);
+      await app.load(SPLINE_SCENE);
+      if (this.destroyed) {
+        app.dispose();
+        return;
+      }
+      this.spline = app;
+    } catch {
+      return; // The CSS robot simply stays.
+    }
+
+    this.ngZone.run(() => this.splineReady.set(true));
+    // The CSS robot is hidden now; stop steering it.
+    this.stopGaze?.();
+
+    const observer = new IntersectionObserver(([entry]) => (entry.isIntersecting ? this.spline?.play() : this.spline?.stop()));
+    observer.observe(this.rig().nativeElement);
+    this.stopSplineWatch = () => observer.disconnect();
+  }
+
+  /** Resolves once the logo intro has handed over (immediately if it is not running). */
+  private introFinished(): Promise<void> {
+    const root = document.documentElement;
+    if (!root.classList.contains('intro-running')) return Promise.resolve();
+    return new Promise((resolve) => {
+      const observer = new MutationObserver(() => {
+        if (!root.classList.contains('intro-running')) {
+          observer.disconnect();
+          resolve();
+        }
+      });
+      observer.observe(root, { attributes: true, attributeFilter: ['class'] });
+    });
+  }
+
+  /**
    * Desktop scroll scene, pinned for 110% of a screen: the copy slides off, the
    * robot moves to the centre and grows a little, then splits down the middle and
    * the halves swing apart to reveal the line behind them, which stays until About
@@ -430,6 +562,8 @@ export class HeroComponent implements AfterViewInit, OnDestroy {
           { x: () => window.innerWidth * 0.6, rotate: 14, duration: 0.5, ease: 'power2.in' },
           0.45,
         )
+        // The Spline canvas cannot be drawn twice, so it opens a gap down the middle instead.
+        .fromTo(this.splineWrap().nativeElement, { '--gap': '0%' }, { '--gap': '55%', duration: 0.5, ease: 'power2.in' }, 0.45)
         .fromTo(this.reveal().nativeElement, { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.3 }, 0.6);
     }, this.hero().nativeElement);
 

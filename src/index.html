@@ -96,6 +96,13 @@
     <!-- Favicon -->
     <link rel="icon" type="image/x-icon" href="favicon.ico" />
 
+    <!-- zone.js: leave high-frequency events alone. They never need change detection here,
+         and patched, all window wheel listeners share one passive native listener, so the
+         smooth scroller (Lenis) could not cancel the native scroll. -->
+    <script>
+      window.__zone_symbol__UNPATCHED_EVENTS = ['scroll', 'wheel', 'mousemove', 'pointermove', 'touchmove'];
+    </script>
+
     <!-- Apply the saved theme before the first paint, so a dark-theme visitor never sees a white flash -->
     <script>
       (function () {
