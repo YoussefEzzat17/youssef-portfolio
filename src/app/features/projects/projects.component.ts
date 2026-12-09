@@ -3,6 +3,7 @@ import { Component, computed, ElementRef, HostListener, inject, NgZone, OnDestro
 
 import { Project } from '../../core/models/project.model';
 import { ThemeService } from '../../core/services/theme.service';
+import { MotionService } from '../../core/services/motion.service';
 import { ButtonComponent } from '../../shared/components/button/button.component';
 import { RevealDirective } from '../../shared/directives/reveal.directive';
 
@@ -273,6 +274,7 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
           <!-- Modal Container -->
           <div
             role="dialog"
+            data-lenis-prevent
             aria-modal="true"
             aria-labelledby="project-dialog-title"
             (keydown)="trapFocus($event)"
@@ -422,6 +424,7 @@ export class ProjectsComponent implements OnDestroy {
   public themeService = inject(ThemeService);
   private host = inject<ElementRef<HTMLElement>>(ElementRef);
   private ngZone = inject(NgZone);
+  private motion = inject(MotionService);
   private dialogClose = viewChild<ElementRef<HTMLButtonElement>>('dialogClose');
   private returnFocusTo: HTMLElement | null = null;
   private removeDragListeners: (() => void) | null = null;
@@ -821,6 +824,7 @@ export class ProjectsComponent implements OnDestroy {
   openProjectDetails(project: Project) {
     this.returnFocusTo = typeof document !== 'undefined' ? (document.activeElement as HTMLElement) : null;
     this.selectedProject.set(project);
+    this.motion.lock();
     if (typeof document !== 'undefined') {
       document.body.style.overflow = 'hidden';
       setTimeout(() => this.dialogClose()?.nativeElement.focus());
@@ -829,6 +833,7 @@ export class ProjectsComponent implements OnDestroy {
 
   closeProjectDetails() {
     this.selectedProject.set(null);
+    this.motion.unlock();
     if (typeof document !== 'undefined') {
       document.body.style.overflow = '';
       this.returnFocusTo?.focus();

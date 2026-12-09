@@ -1,8 +1,9 @@
-import { Component, OnInit, OnDestroy, signal } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ButtonComponent } from '../../shared/components/button/button.component';
 import { RevealDirective } from '../../shared/directives/reveal.directive';
 import { HeroVisualComponent } from './hero-visual.component';
+import { MotionService } from '../../core/services/motion.service';
 
 @Component({
   selector: 'app-hero',
@@ -24,13 +25,13 @@ import { HeroVisualComponent } from './hero-visual.component';
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center w-full">
           <!-- Left Side: Content (7 cols on desktop) -->
           <div class="lg:col-span-7 flex flex-col justify-center text-left">
-            <h2
+            <p
               appReveal
               [delay]="100"
               class="text-primary-600 dark:text-primary-400 font-display font-semibold mb-4 tracking-widest uppercase text-xs sm:text-sm"
             >
               Available for freelance & full-time
-            </h2>
+            </p>
 
             <h1
               appReveal
@@ -122,6 +123,7 @@ import { HeroVisualComponent } from './hero-visual.component';
   styles: [],
 })
 export class HeroComponent implements OnInit, OnDestroy {
+  private motion = inject(MotionService);
   typedText = signal('');
   private phrases = ['Frontend Developer', 'Angular Developer'];
   private currentPhraseIndex = 0;
@@ -165,7 +167,7 @@ export class HeroComponent implements OnInit, OnDestroy {
   }
 
   scrollTo(id: string) {
-    document.querySelector(id)?.scrollIntoView({ behavior: 'smooth' });
+    this.motion.scrollTo(id);
   }
 
   downloadCV() {

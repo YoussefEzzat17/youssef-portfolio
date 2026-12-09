@@ -35,7 +35,7 @@ export class ButtonComponent {
     const variants = {
       primary: 'bg-primary-600 text-white hover:bg-primary-700 shadow-lg shadow-primary-600/20',
       secondary: 'bg-bg-card text-text-main border border-border-main hover:bg-border-main',
-      outline: 'bg-transparent border-2 border-primary-600 text-primary-600 hover:bg-primary-600 hover:text-white',
+      outline: 'bg-transparent border-2 border-primary-600 text-primary-600 dark:border-primary-400 dark:text-primary-400 hover:bg-primary-600 hover:border-primary-600 hover:text-white dark:hover:text-white',
       ghost: 'bg-transparent text-text-main hover:bg-primary-50 dark:hover:bg-primary-900/20'
     };
 

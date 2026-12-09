@@ -6,7 +6,7 @@ import { Title, Meta } from '@angular/platform-browser';
 })
 export class SeoService {
   private readonly siteUrl = 'https://youssef-ezzat.vercel.app';
-  private readonly previewImage = `${this.siteUrl}/preview.png`;
+  private readonly previewImage = `${this.siteUrl}/preview.jpg`;
 
   constructor(
     private title: Title,

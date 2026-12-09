@@ -2,6 +2,25 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Self-hosted variable fonts (Latin subset), preloaded from index.html. */
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('/fonts/inter-latin-wght.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Outfit Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('/fonts/outfit-latin-wght.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 /* ================================================================
    TABLE OF CONTENTS
    ================================================================
@@ -116,6 +135,31 @@
     scroll-behavior: smooth;
   }
 
+  /* Lenis (desktop smooth scroll) drives the scroll position itself,
+     so native smooth scrolling must step aside while it runs. */
+  html.lenis,
+  html.lenis body {
+    height: auto;
+  }
+
+  /* Side reveals start translated past the viewport edge; clip them so the page
+     never scrolls sideways. clip (unlike hidden) keeps position: sticky working. */
+  body {
+    overflow-x: clip;
+  }
+
+  .lenis.lenis-smooth {
+    scroll-behavior: auto !important;
+  }
+
+  .lenis.lenis-smooth [data-lenis-prevent] {
+    overscroll-behavior: contain;
+  }
+
+  .lenis.lenis-stopped {
+    overflow: hidden;
+  }
+
   /* Extra scroll padding on mobile so the fixed navbar doesn't overlap section headings */
   @media (max-width: 767px) {
     html {
@@ -152,16 +196,35 @@
   }
 
   /* ── Section Reveal Animation ──
-     Applied by the RevealDirective; starts invisible and slides up */
+     Applied by the RevealDirective; starts invisible and slides in from
+     the side named by its direction input */
   .reveal {
     opacity: 0;
-    transform: translateY(30px);
-    transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+    transform: translate3d(0, 30px, 0);
+    transition:
+      opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1),
+      transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .reveal[data-reveal='down'] {
+    transform: translate3d(0, -30px, 0);
+  }
+
+  /* Side entrances only on wide screens: on a phone a sideways offset widens
+     the layout viewport and the whole page zooms out. */
+  @media (min-width: 1024px) {
+    .reveal[data-reveal='left'] {
+      transform: translate3d(-48px, 0, 0);
+    }
+
+    .reveal[data-reveal='right'] {
+      transform: translate3d(48px, 0, 0);
+    }
   }
 
   .reveal.active {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
   }
 }
 
