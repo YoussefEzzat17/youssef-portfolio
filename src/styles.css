@@ -693,6 +693,11 @@ app-skills {
    ACCESSIBILITY & COMFORT
    ================================================================ */
 
+/* While the logo intro plays, the navbar logo waits for the flying mark to land on it. */
+html.intro-running nav a[aria-label^='Youssef Ezzat'] {
+  opacity: 0;
+}
+
 /* On desktop the hero stays pinned and About slides up over it as a sheet
    (see HeroComponent), so About needs its own opaque surface and a top edge. */
 @media (min-width: 1024px) {

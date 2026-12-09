@@ -14,6 +14,7 @@ import { SeoService } from './core/services/seo.service';
 import { MotionService } from './core/services/motion.service';
 import { SectionDividerComponent } from './shared/components/section-divider/section-divider.component';
 import { ScrollRulerComponent } from './shared/components/scroll-ruler/scroll-ruler.component';
+import { IntroComponent } from './shared/components/intro/intro.component';
 
 @Component({
   selector: 'app-root',
@@ -30,6 +31,7 @@ import { ScrollRulerComponent } from './shared/components/scroll-ruler/scroll-ru
     FooterComponent,
     SectionDividerComponent,
     ScrollRulerComponent,
+    IntroComponent,
   ],
   template: `
     <div class="min-h-screen bg-bg-main selection:bg-primary-600/30 relative">
@@ -40,6 +42,7 @@ import { ScrollRulerComponent } from './shared/components/scroll-ruler/scroll-ru
 
       <app-navbar />
       <app-scroll-ruler />
+      <app-intro />
 
       <main id="main" tabindex="-1" class="outline-none">
         <app-hero />

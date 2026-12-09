@@ -312,6 +312,13 @@ interface FloatingShot {
       }
     }
 
+    /* Hold the entrance until the logo intro hands over (see IntroComponent). */
+    :host-context(html.intro-running) .hero-shot,
+    :host-context(html.intro-running) .hero-word,
+    :host-context(html.intro-running) .hero-meta {
+      animation-play-state: paused;
+    }
+
     @media (min-width: 768px) {
       .hero-meta {
         flex-direction: row;
