@@ -1,4 +1,4 @@
-import { Component, signal, OnDestroy } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, NgZone, OnDestroy, inject, signal, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
   FormsModule,
@@ -10,6 +10,7 @@ import {
 import { ButtonComponent } from '../../shared/components/button/button.component';
 import { RevealDirective } from '../../shared/directives/reveal.directive';
 import { ContactService } from '../../core/services/contact.service';
+import { MotionService } from '../../core/services/motion.service';
 
 @Component({
   selector: 'app-contact',
@@ -21,12 +22,22 @@ import { ContactService } from '../../core/services/contact.service';
         <div class="max-w-5xl mx-auto">
           <div class="flex flex-col lg:flex-row gap-16">
             <!-- Contact Info -->
-            <div appReveal direction="left" class="lg:w-1/3">
+            <div class="lg:w-1/3">
               <h2 class="text-4xl md:text-5xl mb-6">Let's build something great.</h2>
-              <p class="text-text-muted mb-10 leading-relaxed">
-                Hiring for an Angular role, or have a question? Send me a message here or by email and
-                I'll get back to you.
-              </p>
+              <!-- The intro as a short chat; the bubbles arrive one after another as it scrolls into view -->
+              <ul #chat class="chat" aria-label="A short conversation">
+                <li class="chat__row">
+                  <span class="chat__bubble chat__bubble--them">Hiring for an Angular role, or have a question?</span>
+                </li>
+                <li class="chat__row chat__row--me">
+                  <span class="chat__bubble chat__bubble--me">Both, actually. How do I reach you?</span>
+                </li>
+                <li class="chat__row">
+                  <span class="chat__bubble chat__bubble--them"
+                    >Send me a message here or by email and I'll get back to you.</span
+                  >
+                </li>
+              </ul>
 
               <div class="space-y-6">
                 <div class="flex items-center gap-4">
@@ -350,9 +361,53 @@ import { ContactService } from '../../core/services/contact.service';
       </div>
     </section>
   `,
-  styles: [],
+  styles: `
+    .chat {
+      display: grid;
+      gap: 0.6rem;
+      margin: 0 0 2.5rem;
+      padding: 0;
+      list-style: none;
+    }
+
+    .chat__row {
+      display: flex;
+    }
+
+    .chat__row--me {
+      justify-content: flex-end;
+    }
+
+    .chat__bubble {
+      max-width: 90%;
+      padding: 0.75rem 1.05rem;
+      border-radius: 1.25rem;
+      font-size: 0.9375rem;
+      line-height: 1.5;
+    }
+
+    .chat__bubble--them {
+      border: 1px solid var(--border-main);
+      border-bottom-left-radius: 0.35rem;
+      background: var(--bg-card);
+      color: var(--text-main);
+      transform-origin: 0 100%;
+    }
+
+    .chat__bubble--me {
+      border-bottom-right-radius: 0.35rem;
+      background: var(--primary-500);
+      color: #fff;
+      transform-origin: 100% 100%;
+    }
+  `,
 })
-export class ContactComponent implements OnDestroy {
+export class ContactComponent implements AfterViewInit, OnDestroy {
+  private motion = inject(MotionService);
+  private ngZone = inject(NgZone);
+  private chat = viewChild<ElementRef<HTMLElement>>('chat');
+  private revertChat?: () => void;
+
   contactForm: FormGroup;
   isSubmitting = signal(false);
   isSuccess = signal(false);
@@ -395,7 +450,33 @@ export class ContactComponent implements OnDestroy {
     });
   }
 
+  ngAfterViewInit() {
+    const chat = this.chat()?.nativeElement;
+    if (!chat) return;
+    this.motion.whenReady().then((kit) => {
+      if (!kit) return;
+      this.ngZone.runOutsideAngular(() => {
+        const { gsap } = kit;
+        const bubbles = Array.from(chat.querySelectorAll('.chat__bubble'));
+        const ctx = gsap.context(() => {
+          gsap.set(bubbles, { opacity: 0, y: 16, scale: 0.94 });
+          gsap.to(bubbles, {
+            opacity: 1,
+            y: 0,
+            scale: 1,
+            duration: 0.5,
+            ease: 'power3.out',
+            stagger: 0.9,
+            scrollTrigger: { trigger: chat, start: 'top 80%', once: true },
+          });
+        }, chat);
+        this.revertChat = () => ctx.revert();
+      });
+    });
+  }
+
   ngOnDestroy() {
+    this.revertChat?.();
     this.clearCooldown();
 
     Object.keys(this.previewIntervals).forEach((key) => {
