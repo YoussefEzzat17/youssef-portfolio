@@ -1,141 +1,206 @@
-import { CommonModule } from '@angular/common';
-import { AfterViewInit, Component, ElementRef, NgZone, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, NgZone, OnDestroy, inject, viewChild, viewChildren } from '@angular/core';
+import { MotionService } from '../../core/services/motion.service';
 
 interface Skill {
   name: string;
   icon: string;
+  /** The icon is black: it is inverted on the dark theme, where it would vanish. */
+  mono?: boolean;
 }
 
+interface Ring {
+  label: string;
+  skills: Skill[];
+  /** Which way the ring turns as the page scrolls. */
+  direction: 1 | -1;
+}
+
+/**
+ * Three rings of technologies, one per kind. On scroll the section pins and the rings
+ * turn (the middle one the other way), each icon swinging round the front and fading
+ * as it goes behind. Positions are computed in JS (a flat ellipse with scale and
+ * opacity by depth) rather than CSS 3D, so every icon always faces the viewer. With
+ * reduced motion there are no rings: the same list simply wraps.
+ */
 @Component({
   selector: 'app-skills',
   standalone: true,
-  imports: [CommonModule],
   template: `
-    <section id="skills" class="py-12 md:py-24 bg-bg-card/50 overflow-hidden relative">
-      <div class="container mx-auto px-6 relative z-10 mb-16">
-        <div class="text-center">
-          <h2 class="text-4xl md:text-6xl mb-4 font-display font-bold">
-            My Skills
-            <span
-              class="text-transparent bg-clip-text bg-gradient-to-r from-primary-400 to-purple-400"
-              >&amp; Technologies</span
-            >
-          </h2>
-          <p class="text-lg md:text-xl text-text-muted max-w-2xl mx-auto">
-            Explore the technologies and tools I use to build scalable, modern, and high-performance
-            web applications.
-          </p>
-        </div>
-      </div>
-
-      <!-- Marquee Container -->
-      <div
-        class="relative w-full max-w-[100vw] overflow-hidden mask-edges py-10 flex flex-col gap-10"
-      >
-        <!-- Row 1: Fast, Left -->
-        <div class="group flex overflow-hidden">
-          <div #row1Ref class="flex w-max will-change-transform">
-            @for (i of [1, 2, 3, 4]; track i) {
-              <div #row1Content class="flex shrink-0" [attr.aria-hidden]="i > 1 ? 'true' : null">
-                @for (skill of row1; track skill.name) {
-                  <div
-                    class="flex flex-col items-center justify-center gap-3 w-[140px] p-4 rounded-2xl hover:bg-white/5 transition-all duration-300 hover:scale-110 cursor-pointer"
-                  >
-                    <img
-                      [src]="skill.icon"
-                      alt=""
-                      width="56"
-                      height="56"
-                      decoding="async"
-                      class="w-14 h-14 drop-shadow-[0_0_15px_rgba(255,255,255,0.1)]"
-                    />
-                    <span class="text-sm font-medium text-text-muted">{{ skill.name }}</span>
-                  </div>
-                }
-              </div>
-            }
+    <section id="skills" class="skills bg-bg-card/50 relative">
+      <div #stage class="skills__stage">
+        <div class="container mx-auto px-6 relative z-10">
+          <div class="text-center">
+            <h2 class="skills__title font-display font-bold text-text-main">
+              My Skills <span class="text-primary-600 dark:text-primary-400">&amp; Technologies</span>
+            </h2>
+            <p class="skills__lede text-text-muted">
+              Explore the technologies and tools I use to build scalable, modern, and high-performance
+              web applications.
+            </p>
           </div>
         </div>
 
-        <!-- Row 2: Medium, Right -->
-        <div class="group flex overflow-hidden">
-          <div #row2Ref class="flex w-max will-change-transform">
-            @for (i of [1, 2, 3, 4]; track i) {
-              <div #row2Content class="flex shrink-0" [attr.aria-hidden]="i > 1 ? 'true' : null">
-                @for (skill of row2; track skill.name) {
-                  <div
-                    class="flex flex-col items-center justify-center gap-3 w-[140px] p-4 rounded-2xl hover:bg-white/5 transition-all duration-300 hover:scale-110 cursor-pointer"
-                  >
-                    <img
-                      [src]="skill.icon"
-                      alt=""
-                      width="56"
-                      height="56"
-                      decoding="async"
-                      class="w-14 h-14 drop-shadow-[0_0_15px_rgba(255,255,255,0.1)]"
-                    />
-                    <span class="text-sm font-medium text-text-muted">{{ skill.name }}</span>
-                  </div>
+        <div class="container mx-auto px-6">
+          @for (ring of rings; track ring.label) {
+            <div class="orbit">
+              <h3 class="orbit__label text-text-muted">{{ ring.label }}</h3>
+              <ul #track class="orbit__track" [class.is-orbit]="ring3d" [attr.aria-label]="ring.label">
+                @for (skill of ring.skills; track skill.name) {
+                  <li #item class="orbit__item">
+                    <img [src]="skill.icon" [class.is-mono]="skill.mono" alt="" width="56" height="56" loading="lazy" decoding="async" />
+                    <span class="orbit__name">{{ skill.name }}</span>
+                  </li>
                 }
-              </div>
-            }
-          </div>
-        </div>
-
-        <!-- Row 3: Slow, Left -->
-        <div class="group flex overflow-hidden">
-          <div #row3Ref class="flex w-max will-change-transform">
-            @for (i of [1, 2, 3, 4]; track i) {
-              <div #row3Content class="flex shrink-0" [attr.aria-hidden]="i > 1 ? 'true' : null">
-                @for (skill of row3; track skill.name) {
-                  <div
-                    class="flex flex-col items-center justify-center gap-3 w-[140px] p-4 rounded-2xl hover:bg-white/5 transition-all duration-300 hover:scale-110 cursor-pointer"
-                  >
-                    <img
-                      [src]="skill.icon"
-                      alt=""
-                      width="56"
-                      height="56"
-                      decoding="async"
-                      class="w-14 h-14 drop-shadow-[0_0_15px_rgba(255,255,255,0.1)]"
-                    />
-                    <span class="text-sm font-medium text-text-muted">{{ skill.name }}</span>
-                  </div>
-                }
-              </div>
-            }
-          </div>
+              </ul>
+            </div>
+          }
         </div>
       </div>
     </section>
   `,
-  styles: [],
+  styles: `
+    .skills {
+      overflow: hidden;
+    }
+
+    .skills__stage {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 100svh;
+      padding-top: 6rem;
+      padding-bottom: 2rem;
+    }
+
+    .skills__title {
+      margin-bottom: 0.75rem;
+      font-size: clamp(2.25rem, 5vw, 4.25rem);
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+    }
+
+    .skills__lede {
+      max-width: 40rem;
+      margin: 0 auto clamp(0.75rem, 2.5vh, 2rem);
+      font-size: clamp(0.9375rem, 1.3vw, 1.1875rem);
+      line-height: 1.55;
+    }
+
+    .orbit__label {
+      margin: 0 0 0.25rem;
+      font-size: 0.875rem;
+      font-weight: 600;
+    }
+
+    /* Without the ring (reduced motion): a plain wrapping list. */
+    .orbit__track {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem 1rem;
+      margin: 0 0 1.5rem;
+      padding: 0;
+      list-style: none;
+    }
+
+    .orbit__item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.4rem;
+      width: 5.5rem;
+      text-align: center;
+    }
+
+    .orbit__item img {
+      width: 3.25rem;
+      height: 3.25rem;
+      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    :host-context(html.dark) .orbit__item img.is-mono {
+      filter: invert(1);
+    }
+
+    .orbit__item:hover img {
+      transform: scale(1.18);
+    }
+
+    /* Kept in the page for screen readers; clipped away until the icon is at the front. */
+    .orbit__name.is-quiet {
+      opacity: 0;
+      clip-path: inset(50%);
+    }
+
+    .orbit__name {
+      transition: opacity 0.25s ease;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      line-height: 1.2;
+      color: var(--text-muted);
+    }
+
+    /* The ring: items are stacked in one spot and placed by script. */
+    .orbit {
+      --row: clamp(7rem, calc((100svh - 18rem) / 3), 9.5rem);
+    }
+
+    .orbit__track.is-orbit {
+      position: relative;
+      display: block;
+      height: var(--row);
+      margin: 0;
+    }
+
+    .orbit__track.is-orbit .orbit__item {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 6.5rem;
+      margin: -2.5rem 0 0 -3.25rem;
+      will-change: transform, opacity;
+    }
+
+    @media (min-width: 1024px) {
+      .orbit__item img {
+        width: 4rem;
+        height: 4rem;
+      }
+
+      .orbit__name {
+        font-size: 0.9375rem;
+      }
+    }
+
+    @media (max-width: 639px) {
+      .skills__stage {
+        padding-top: 5rem;
+      }
+
+      .orbit__track.is-orbit .orbit__item {
+        width: 4.75rem;
+        margin: -2.25rem 0 0 -2.375rem;
+      }
+
+      .orbit__item img {
+        width: 2.75rem;
+        height: 2.75rem;
+      }
+
+      .orbit__name {
+        font-size: 0.75rem;
+      }
+    }
+  `,
 })
-export class SkillsComponent implements OnInit, AfterViewInit, OnDestroy {
-  @ViewChild('row1Ref', { static: false }) row1Container!: ElementRef;
-  @ViewChild('row2Ref', { static: false }) row2Container!: ElementRef;
-  @ViewChild('row3Ref', { static: false }) row3Container!: ElementRef;
+export class SkillsComponent implements AfterViewInit, OnDestroy {
+  private ngZone = inject(NgZone);
+  private motion = inject(MotionService);
+  private stage = viewChild.required<ElementRef<HTMLElement>>('stage');
+  private tracks = viewChildren<ElementRef<HTMLElement>>('track');
+  private items = viewChildren<ElementRef<HTMLElement>>('item');
 
-  @ViewChild('row1Content', { static: false }) row1Content!: ElementRef;
-  @ViewChild('row2Content', { static: false }) row2Content!: ElementRef;
-  @ViewChild('row3Content', { static: false }) row3Content!: ElementRef;
-
-  private direction = -1;
-  private lastScrollY = 0;
-  private ticking = false;
-  private animationFrameId?: number;
-  private initialized = false;
-  private running = false;
-  private widths = [0, 0, 0];
-  private cleanup: (() => void) | null = null;
-
-  isHovered = [false, false, false];
-
-  private pos1 = 0;
-  private pos2 = 0;
-  private pos3 = 0;
-
-  constructor(private ngZone: NgZone) {}
+  readonly ring3d = typeof window !== 'undefined' && !this.motion.prefersReducedMotion;
+  private revert?: () => void;
 
   row1: Skill[] = [
     {
@@ -188,6 +253,15 @@ export class SkillsComponent implements OnInit, AfterViewInit, OnDestroy {
     {
       name: 'Express',
       icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/express/express-original.svg',
+      mono: true,
+    },
+    {
+      name: 'Java',
+      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/java/java-original.svg',
+    },
+    {
+      name: 'Spring Boot',
+      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/spring/spring-original.svg',
     },
     {
       name: 'Vite',
@@ -208,6 +282,7 @@ export class SkillsComponent implements OnInit, AfterViewInit, OnDestroy {
     {
       name: 'GitHub',
       icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/github/github-original.svg',
+      mono: true,
     },
     {
       name: 'Figma',
@@ -243,6 +318,7 @@ export class SkillsComponent implements OnInit, AfterViewInit, OnDestroy {
     {
       name: 'Framer Motion',
       icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/framermotion/framermotion-original.svg',
+      mono: true,
     },
     {
       name: 'Postman',
@@ -254,131 +330,95 @@ export class SkillsComponent implements OnInit, AfterViewInit, OnDestroy {
     },
   ];
 
-  ngOnInit() {
-    this.lastScrollY = typeof window !== 'undefined' ? window.scrollY : 0;
-  }
+  readonly rings: Ring[] = [
+    { label: 'Frontend', skills: this.row1, direction: 1 },
+    { label: 'Backend and tools', skills: this.row2, direction: -1 },
+    { label: 'Data, testing and process', skills: this.row3, direction: 1 },
+  ];
 
   ngAfterViewInit() {
-    if (typeof window === 'undefined') return;
-    // Respect reduced motion: the rows stay still and fully readable.
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
+    if (!this.ring3d) return;
     this.ngZone.runOutsideAngular(() => {
-      const measure = () => {
-        this.widths = [
-          this.row1Content?.nativeElement.offsetWidth || 0,
-          this.row2Content?.nativeElement.offsetWidth || 0,
-          this.row3Content?.nativeElement.offsetWidth || 0,
-        ];
-      };
-      measure();
+      // Place the rings at once, so there is no jump when the motion stack arrives.
+      const draw = this.drawer();
+      draw(0);
+      window.addEventListener('resize', this.onResize, { passive: true });
+      this.motion.whenReady().then((kit) => {
+        if (!kit) return;
+        const { gsap, ScrollTrigger } = kit;
+        const state = { turn: 0, drift: 0 };
+        const render = () => draw(state.turn * Math.PI * 4 + state.drift);
+        this.redraw = render;
 
-      // Only animate while the section is on screen.
-      const section = this.row1Container.nativeElement.closest('section') as HTMLElement;
-      const observer = new IntersectionObserver(([entry]) => {
-        if (entry.isIntersecting && !this.running) {
-          this.running = true;
-          this.animationFrameId = requestAnimationFrame(this.animate);
-        } else if (!entry.isIntersecting && this.running) {
-          this.running = false;
-          cancelAnimationFrame(this.animationFrameId!);
-        }
+        // The rings turn by themselves (about 28 s a turn) while on screen; scrolling adds two
+        // quick turns across the pinned stretch, so they sweep round as the section is read.
+        const tick = (_time: number, delta: number) => {
+          state.drift += delta * 0.00022;
+          render();
+        };
+        const mm = gsap.matchMedia(this.stage().nativeElement);
+        mm.add('(min-width: 0px)', () => {
+          ScrollTrigger.create({
+            trigger: this.stage().nativeElement,
+            start: 'top bottom',
+            end: 'bottom top',
+            onToggle: (self) => (self.isActive ? gsap.ticker.add(tick) : gsap.ticker.remove(tick)),
+          });
+          gsap.timeline({
+            scrollTrigger: {
+              trigger: this.stage().nativeElement,
+              start: 'top top',
+              end: '+=250%',
+              scrub: 0.6,
+              pin: true,
+              invalidateOnRefresh: true,
+            },
+          }).fromTo(state, { turn: 0 }, { turn: 1, ease: 'none', onUpdate: render });
+          return () => gsap.ticker.remove(tick);
+        });
+        this.revert = () => mm.revert();
       });
-      observer.observe(section);
-
-      const onScroll = () => this.onScroll();
-      window.addEventListener('scroll', onScroll, { passive: true });
-      window.addEventListener('resize', measure, { passive: true });
-      this.cleanup = () => {
-        observer.disconnect();
-        window.removeEventListener('scroll', onScroll);
-        window.removeEventListener('resize', measure);
-      };
     });
   }
 
   ngOnDestroy() {
-    this.running = false;
-    if (this.animationFrameId) {
-      cancelAnimationFrame(this.animationFrameId);
-    }
-    this.cleanup?.();
+    window.removeEventListener('resize', this.onResize);
+    this.revert?.();
   }
 
-  animate = () => {
-    const speed1 = 1;
-    const speed2 = -0.9;
-    const speed3 = 1;
+  private redraw?: () => void;
+  private onResize = () => this.redraw?.();
 
-    if (!this.running) return;
-    // Widths are measured once and on resize; reading layout every frame is expensive.
-    const [w1, w2, w3] = this.widths;
-
-    // Initialize positions to -width to guarantee content is rendered on both sides of the visible window
-    if (w1 > 0 && !this.initialized) {
-      this.pos1 = -w1;
-      this.pos2 = -w2;
-      this.pos3 = -w3;
-      this.initialized = true;
-    }
-
-    if (this.initialized) {
-      if (!this.isHovered[0] && this.row1Container) {
-        this.pos1 += speed1 * this.direction;
-        this.pos1 = this.wrap(this.pos1, w1);
-        this.row1Container.nativeElement.style.transform = `translateX(${this.pos1}px)`;
+  /**
+   * Returns a function that places every icon for a given rotation (radians). The rings
+   * share one rule: item i sits at angle i/n of a turn plus the rotation (times the
+   * ring's direction); x follows the sine, depth the cosine, which sets scale, opacity,
+   * stacking and a small vertical swing so the ring reads as tilted away from the viewer.
+   */
+  private drawer() {
+    const tracks = this.tracks().map((t) => t.nativeElement);
+    const items = this.items().map((i) => i.nativeElement);
+    const groups = this.rings.map((ring, r) => {
+      const start = this.rings.slice(0, r).reduce((sum, other) => sum + other.skills.length, 0);
+      return { ring, track: tracks[r], items: items.slice(start, start + ring.skills.length) };
+    });
+    return (rotation: number) => {
+      for (const { ring, track, items: list } of groups) {
+        const itemWidth = list[0].offsetWidth || 104;
+        const rx = Math.min(track.clientWidth / 2 - itemWidth / 2, 30 * 16);
+        const ry = Math.min(rx * 0.1, 30);
+        const n = list.length;
+        list.forEach((el, i) => {
+          const angle = (i / n) * Math.PI * 2 + rotation * ring.direction;
+          const depth = (Math.cos(angle) + 1) / 2;
+          const scale = 0.7 + 0.3 * depth;
+          el.style.transform = `translate3d(${(Math.sin(angle) * rx).toFixed(1)}px, ${(Math.cos(angle) * ry).toFixed(1)}px, 0) scale(${scale.toFixed(3)})`;
+          el.style.opacity = (0.15 + 0.85 * depth ** 1.6).toFixed(3);
+          el.style.zIndex = String(Math.round(depth * 100));
+          // Names only on the icons at the front, and there at full strength (faded text fails contrast).
+          (el.lastElementChild as HTMLElement).classList.toggle('is-quiet', depth < 0.9);
+        });
       }
-
-      if (!this.isHovered[1] && this.row2Container) {
-        this.pos2 += speed2 * this.direction;
-        this.pos2 = this.wrap(this.pos2, w2);
-        this.row2Container.nativeElement.style.transform = `translateX(${this.pos2}px)`;
-      }
-
-      if (!this.isHovered[2] && this.row3Container) {
-        this.pos3 += speed3 * this.direction;
-        this.pos3 = this.wrap(this.pos3, w3);
-        this.row3Container.nativeElement.style.transform = `translateX(${this.pos3}px)`;
-      }
-    }
-
-    this.animationFrameId = requestAnimationFrame(this.animate);
-  };
-
-  wrap(pos: number, width: number): number {
-    let newPos = pos;
-    // Keep position between -width and -(width * 2)
-    if (newPos >= -width) {
-      newPos -= width;
-    } else if (newPos <= -(width * 2)) {
-      newPos += width;
-    }
-    return newPos;
-  }
-
-  onScroll() {
-    if (!this.ticking) {
-      window.requestAnimationFrame(() => {
-        this.updateScrollDirection();
-        this.ticking = false;
-      });
-      this.ticking = true;
-    }
-  }
-
-  private updateScrollDirection() {
-    const currentScrollY = window.scrollY;
-
-    if (Math.abs(currentScrollY - this.lastScrollY) < 5) return;
-
-    if (currentScrollY > this.lastScrollY) {
-      // Scrolling down
-      this.direction = -1;
-    } else {
-      // Scrolling up
-      this.direction = 1;
-    }
-
-    this.lastScrollY = currentScrollY;
+    };
   }
 }

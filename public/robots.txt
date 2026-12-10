@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://youssef-ezzat.vercel.app/sitemap.xml

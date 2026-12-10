@@ -54,17 +54,17 @@
 
     <meta
       property="og:image"
-      content="https://youssef-ezzat.vercel.app/preview.png"
+      content="https://youssef-ezzat.vercel.app/preview.jpg"
     />
 
     <meta
       property="og:image:width"
-      content="1200"
+      content="900"
     />
 
     <meta
       property="og:image:height"
-      content="630"
+      content="1200"
     />
 
     <meta
@@ -90,25 +90,63 @@
 
     <meta
       name="twitter:image"
-      content="https://youssef-ezzat.vercel.app/preview.png"
+      content="https://youssef-ezzat.vercel.app/preview.jpg"
     />
 
     <!-- Favicon -->
     <link rel="icon" type="image/x-icon" href="favicon.ico" />
 
-    <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <!-- zone.js: leave high-frequency events alone. They never need change detection here,
+         and patched, all window wheel listeners share one passive native listener, so the
+         smooth scroller (Lenis) could not cancel the native scroll. -->
+    <script>
+      window.__zone_symbol__UNPATCHED_EVENTS = ['scroll', 'wheel', 'mousemove', 'pointermove', 'touchmove'];
+    </script>
 
-    <link
-      rel="preconnect"
-      href="https://fonts.gstatic.com"
-      crossorigin
-    />
+    <!-- Apply the saved theme before the first paint, so a dark-theme visitor never sees a white flash -->
+    <script>
+      (function () {
+        var theme = 'dark';
+        var color = 'blue';
+        try {
+          theme = localStorage.getItem('theme') || theme;
+          color = localStorage.getItem('color-theme') || color;
+        } catch (e) {}
+        var root = document.documentElement;
+        // Play the logo intro on every load, unless the visitor asked for less motion.
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          root.classList.add('intro-running');
+        }
+        root.setAttribute('data-theme', theme);
+        root.setAttribute('data-color', color);
+        if (theme === 'dark') root.classList.add('dark');
+      })();
+    </script>
+    <style>
+      html { background: #ffffff; }
+      html[data-theme='dark'] { background: #020617; color-scheme: dark; }
+      html.intro-running { overflow: hidden; }
+    </style>
 
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
+    <!-- Fonts: self-hosted and preloaded so the first paint already uses them -->
+    <link rel="preload" href="fonts/inter-latin-wght.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="fonts/outfit-latin-wght.woff2" as="font" type="font/woff2" crossorigin />
+
+    <!-- Structured data -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Person",
+        "name": "Youssef Ezzat",
+        "jobTitle": "Frontend Developer",
+        "url": "https://youssef-ezzat.vercel.app/",
+        "image": "https://youssef-ezzat.vercel.app/preview.jpg",
+        "email": "mailto:ezzatyoussef79@gmail.com",
+        "address": { "@type": "PostalAddress", "addressLocality": "Cairo", "addressCountry": "EG" },
+        "knowsAbout": ["Angular", "TypeScript", "RxJS", "Signals", "Tailwind CSS"],
+        "sameAs": ["https://www.linkedin.com/in/youssef-ezzat17", "https://github.com/YoussefEzzat17"]
+      }
+    </script>
   </head>
 
   <body>

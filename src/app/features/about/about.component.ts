@@ -1,5 +1,6 @@
 import { AfterViewInit, Component, ElementRef, NgZone, OnDestroy, inject, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { MotionService } from '../../core/services/motion.service';
 import { RevealDirective } from '../../shared/directives/reveal.directive';
 
 @Component({
@@ -20,6 +21,8 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
           
           <!-- Image/Visual side (Premium 3D & Parallax) -->
           <div appReveal direction="left" class="lg:w-1/2 relative flex justify-center w-full min-h-[500px]">
+            <!-- The portrait drifts a little against the scroll (script); the mouse parallax is the inner block -->
+            <div #shift class="relative w-full max-w-[450px]">
             <!-- Parallax Container -->
             <div #parallax class="relative w-full max-w-[450px] transition-transform duration-200 ease-out">
               
@@ -71,30 +74,36 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
                 </div>
               </div>
             </div>
+            </div>
           </div>
 
           <!-- Content side -->
           <div appReveal direction="right" class="lg:w-1/2">
-            <h2 class="text-4xl md:text-5xl mb-8 font-display font-bold leading-[1.2]">
-              Crafting seamless <br/>
-              <span class="text-transparent bg-clip-text bg-gradient-to-r from-primary-400 to-purple-500">
-                digital experiences.
-              </span>
+            <h2 #headline class="text-4xl md:text-5xl mb-8 font-display font-bold leading-[1.2]">
+              <span class="about__word"><span>Crafting</span></span>
+              <span class="about__word"><span>seamless</span></span> <br />
+              <span class="about__word"
+                ><span class="about__grad text-transparent bg-clip-text bg-gradient-to-r from-primary-400 to-purple-500"
+                  >digital experiences.</span
+                ></span
+              >
             </h2>
-            
+
             <div class="space-y-6 text-lg text-text-muted leading-relaxed relative">
-              <div class="absolute -left-6 top-2 bottom-2 w-1 bg-gradient-to-b from-primary-600 via-purple-600 to-transparent rounded-full opacity-30 hidden md:block"></div>
+              <div class="absolute -left-6 top-2 bottom-2 w-1 rounded-full bg-border-main/50 hidden md:block" aria-hidden="true">
+                <div #fill class="about__fill h-full w-full origin-top rounded-full"></div>
+              </div>
               
-              <p>
+              <p class="about__p">
                 Hello! I'm <span class="text-gray-900 dark:text-white font-medium">Youssef Ezzat</span>, a Frontend Engineer based in Egypt. I specialize in building 
                 robust and scalable web applications using modern technologies like Angular and React.
               </p>
-              <p>
+              <p class="about__p">
                 My journey in tech began at Ain Shams University, where I graduated from the Faculty 
                 of Computer and Information Science. I further honed my skills through the intensive 
                 ITI 9-month scholarship, which provided me with deep technical expertise.
               </p>
-              <p>
+              <p class="about__p">
                 Today I work as a Frontend Developer at <span class="text-primary-600 dark:text-primary-400 font-medium">Suez Canal Bank</span>, building enterprise Angular applications for SME and doctors' loan journeys, with a strong focus on performance, maintainability, and user experience.
               </p>
             </div>
@@ -102,11 +111,11 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
             <!-- Enhanced Stats -->
             <div class="grid grid-cols-2 gap-6 mt-12 pt-8 border-t border-border-main/50">
               <div class="group cursor-default">
-                <span class="block text-4xl font-display font-bold text-gray-900 dark:text-white group-hover:text-primary-400 transition-colors">1+</span>
+                <span class="about__count block text-4xl font-display font-bold text-gray-900 dark:text-white group-hover:text-primary-400 transition-colors" data-to="1" data-suffix="+">1+</span>
                 <span class="text-sm uppercase tracking-widest text-text-muted mt-2 block font-medium">Years Experience</span>
               </div>
               <div class="group cursor-default">
-                <span class="block text-4xl font-display font-bold text-gray-900 dark:text-white group-hover:text-primary-400 transition-colors">5</span>
+                <span class="about__count block text-4xl font-display font-bold text-gray-900 dark:text-white group-hover:text-primary-400 transition-colors" data-to="5" data-suffix="">5</span>
                 <span class="text-sm uppercase tracking-widest text-text-muted mt-2 block font-medium">Featured Projects</span>
               </div>
             </div>
@@ -115,15 +124,39 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
       </div>
     </section>
   `,
-  styles: [],
+  styles: `
+    /* Each headline word rises out of its own mask. */
+    .about__word {
+      display: inline-block;
+      overflow: hidden;
+      padding-bottom: 0.12em;
+      margin: 0 0.25em -0.12em 0;
+      vertical-align: top;
+    }
+
+    .about__word > span {
+      display: inline-block;
+    }
+
+    .about__fill {
+      background: linear-gradient(to bottom, var(--primary-500), #a855f7);
+    }
+  `,
 })
 export class AboutComponent implements AfterViewInit, OnDestroy {
   private ngZone = inject(NgZone);
+  private motion = inject(MotionService);
+  private host = inject<ElementRef<HTMLElement>>(ElementRef);
   private parallax = viewChild<ElementRef<HTMLElement>>('parallax');
+  private shift = viewChild<ElementRef<HTMLElement>>('shift');
+  private fill = viewChild<ElementRef<HTMLElement>>('fill');
+  private headline = viewChild<ElementRef<HTMLElement>>('headline');
   private cleanup: (() => void) | null = null;
+  private revertScroll?: () => void;
 
   ngAfterViewInit() {
     if (typeof window === 'undefined') return;
+    this.motion.whenReady().then((kit) => kit && this.ngZone.runOutsideAngular(() => this.buildScroll(kit)));
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     let frame = 0;
@@ -149,5 +182,74 @@ export class AboutComponent implements AfterViewInit, OnDestroy {
 
   ngOnDestroy() {
     this.cleanup?.();
+    this.revertScroll?.();
+  }
+
+  /**
+   * Scroll motion with no pinning, so reading stays natural: the headline's words rise
+   * in, each paragraph sharpens as it reaches the reading line while the vertical line
+   * fills beside them, the portrait drifts against the scroll, and the numbers count up.
+   */
+  private buildScroll({ gsap }: import('../../core/services/motion.service').MotionKit) {
+    const root = this.host.nativeElement;
+    const ctx = gsap.context(() => {
+      const section = root.querySelector('section');
+      const paragraphs = gsap.utils.toArray<HTMLElement>('.about__p', root);
+      const words = gsap.utils.toArray<HTMLElement>('.about__word > span', root);
+      const headline = this.headline()?.nativeElement;
+
+      if (headline && words.length) {
+        gsap.set(words, { yPercent: 110, opacity: 0 });
+        gsap.to(words, {
+          yPercent: 0,
+          opacity: 1,
+          duration: 0.9,
+          ease: 'power4.out',
+          stagger: 0.12,
+          scrollTrigger: { trigger: headline, start: 'top 85%', once: true },
+        });
+      }
+
+      // Paragraphs: dim until they reach the reading line, then clear.
+      for (const p of paragraphs) {
+        gsap.fromTo(
+          p,
+          { opacity: 0.25 },
+          { opacity: 1, ease: 'none', scrollTrigger: { trigger: p, start: 'top 85%', end: 'top 55%', scrub: 0.5 } },
+        );
+      }
+      const fill = this.fill()?.nativeElement;
+      if (fill && paragraphs.length) {
+        gsap.fromTo(
+          fill,
+          { scaleY: 0 },
+          {
+            scaleY: 1,
+            ease: 'none',
+            scrollTrigger: { trigger: paragraphs[0], endTrigger: paragraphs[paragraphs.length - 1], start: 'top 70%', end: 'bottom 60%', scrub: 0.4 },
+          },
+        );
+      }
+
+      const shift = this.shift()?.nativeElement;
+      if (shift && section) {
+        gsap.fromTo(shift, { y: 45 }, { y: -45, ease: 'none', scrollTrigger: { trigger: section, start: 'top bottom', end: 'bottom top', scrub: true } });
+      }
+
+      for (const el of gsap.utils.toArray<HTMLElement>('.about__count', root)) {
+        const to = Number(el.dataset['to']);
+        const suffix = el.dataset['suffix'] ?? '';
+        const value = { n: 0 };
+        el.textContent = `0${suffix}`;
+        gsap.to(value, {
+          n: to,
+          duration: 1.4,
+          ease: 'power2.out',
+          onUpdate: () => (el.textContent = `${Math.round(value.n)}${suffix}`),
+          scrollTrigger: { trigger: el, start: 'top 90%', once: true },
+        });
+      }
+    }, root);
+    this.revertScroll = () => ctx.revert();
   }
 }

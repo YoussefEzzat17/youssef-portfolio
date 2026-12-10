@@ -2,6 +2,25 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Self-hosted variable fonts (Latin subset), preloaded from index.html. */
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('/fonts/inter-latin-wght.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Outfit Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('/fonts/outfit-latin-wght.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 /* ================================================================
    TABLE OF CONTENTS
    ================================================================
@@ -16,7 +35,6 @@
    5.  NAVBAR — Desktop Links
    6.  NAVBAR — Mobile Drawer Links
    7.  NAVBAR — Drawer Animations
-   8.  HERO — Keyboard Grid Pattern
    9.  CONTEXT MENU — Appear Animation
    10. LOGO / BRAND Animations
        10a. Y Letter  (slide-fade-in)
@@ -25,12 +43,9 @@
        10d. Hover Effects on Logo Group
        10e. "Ezzat" Slide-Up Glow
    11. HERO — Floating & Blob Animations
-   12. HERO — 3D Laptop Shadow & Glow
    13. SKILLS — Marquee Scroll
    14. PROJECTS — Project Tag & View-Details Button
    15. PROJECTS — Modal Animations
-   16. CONTACT — Cursor Blink
-   17. FOOTER — Floating Card
    ================================================================ */
 
 
@@ -116,6 +131,32 @@
     scroll-behavior: smooth;
   }
 
+  /* Lenis (desktop smooth scroll) drives the scroll position itself,
+     so native smooth scrolling must step aside while it runs. */
+  html.lenis,
+  html.lenis body {
+    height: auto;
+  }
+
+  /* Side reveals start translated past the viewport edge; clip them so the page
+     never scrolls sideways. clip (unlike hidden) keeps position: sticky working. */
+  body,
+  main {
+    overflow-x: clip;
+  }
+
+  .lenis.lenis-smooth {
+    scroll-behavior: auto !important;
+  }
+
+  .lenis.lenis-smooth [data-lenis-prevent] {
+    overscroll-behavior: contain;
+  }
+
+  .lenis.lenis-stopped {
+    overflow: hidden;
+  }
+
   /* Extra scroll padding on mobile so the fixed navbar doesn't overlap section headings */
   @media (max-width: 767px) {
     html {
@@ -152,16 +193,35 @@
   }
 
   /* ── Section Reveal Animation ──
-     Applied by the RevealDirective; starts invisible and slides up */
+     Applied by the RevealDirective; starts invisible and slides in from
+     the side named by its direction input */
   .reveal {
     opacity: 0;
-    transform: translateY(30px);
-    transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+    transform: translate3d(0, 30px, 0);
+    transition:
+      opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1),
+      transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .reveal[data-reveal='down'] {
+    transform: translate3d(0, -30px, 0);
+  }
+
+  /* Side entrances only on wide screens: on a phone a sideways offset widens
+     the layout viewport and the whole page zooms out. */
+  @media (min-width: 1024px) {
+    .reveal[data-reveal='left'] {
+      transform: translate3d(-48px, 0, 0);
+    }
+
+    .reveal[data-reveal='right'] {
+      transform: translate3d(48px, 0, 0);
+    }
   }
 
   .reveal.active {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
   }
 }
 
@@ -364,33 +424,6 @@ app-skills {
 
 
 /* ================================================================
-   8. HERO — Keyboard Grid Pattern
-   Uses repeating CSS gradients to mimic keyboard key rows
-   on the laptop mockup in the hero section.
-   ================================================================ */
-
-.keyboard-grid {
-  background-image:
-    /* Vertical key separators */
-    repeating-linear-gradient(
-      90deg,
-      rgba(255,255,255,0.08) 0px,
-      rgba(255,255,255,0.08) 1px,
-      transparent 1px,
-      transparent 6px
-    ),
-    /* Horizontal row separators */
-    repeating-linear-gradient(
-      0deg,
-      rgba(255,255,255,0.08) 0px,
-      rgba(255,255,255,0.08) 1px,
-      transparent 1px,
-      transparent 3px
-    );
-}
-
-
-/* ================================================================
    9. CONTEXT MENU — Appear Animation
    Triggered when the custom right-click menu becomes visible.
    ================================================================ */
@@ -535,60 +568,6 @@ app-skills {
 
 
 /* ================================================================
-   12. HERO — 3D Laptop Shadow & Glow
-   ================================================================ */
-
-/* Drop-shadow on the laptop image for a 3D lifted look */
-.hero-3d-shadow {
-  filter: drop-shadow(0 10px 10px rgba(0, 0, 0, 0.2))
-          drop-shadow(0 20px 40px rgba(0, 0, 0, 0.15));
-  transition: all 0.5s ease;
-}
-
-/* Radial glow behind the hero image, tinted with the current primary color */
-.hero-subject-glow {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 100%;
-  height: 100%;
-  background: radial-gradient(circle, var(--primary-600) 0%, transparent 70%);
-  opacity: 0.15;
-  filter: blur(60px);
-  z-index: -1;
-  pointer-events: none;
-}
-
-/* Elliptical shadow projected on the "ground" below the image */
-.ground-shadow {
-  width: 70%;
-  height: 20px;
-  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.35) 0%, transparent 70%);
-  filter: blur(10px);
-  border-radius: 50%;
-  position: absolute;
-  bottom: -5%;
-  left: 15%;
-  z-index: -1;
-  transition: all 0.5s ease-in-out;
-}
-
-/* Hover intensifies both shadows */
-.group:hover .hero-3d-shadow {
-  filter: drop-shadow(0 15px 15px rgba(0, 0, 0, 0.3))
-          drop-shadow(0 30px 60px rgba(0, 0, 0, 0.25));
-  transform: scale(1.02);
-}
-
-.group:hover .ground-shadow {
-  transform: scale(1.15);
-  opacity: 0.5;
-  filter: blur(12px);
-}
-
-
-/* ================================================================
    13. SKILLS — Marquee Scroll
    ================================================================ */
 
@@ -712,39 +691,37 @@ app-skills {
 
 
 /* ================================================================
-   16. CONTACT / HERO — Cursor Blink
-   Simulates a blinking text-cursor after the typed hero text.
-   ================================================================ */
-
-.cursor-blink {
-  border-right: 4px solid var(--primary-400);
-  animation: blink 1s step-end infinite;
-}
-
-@keyframes blink {
-  from, to { border-color: transparent; }
-  50%       { border-color: var(--primary-400); }
-}
-
-
-/* ================================================================
-   17. FOOTER / HERO — Floating Card Animation
-   Used for the floating code card in the hero section.
-   ================================================================ */
-
-.animate-float-card {
-  animation: floatCard 5s ease-in-out infinite;
-  will-change: transform;
-}
-
-@keyframes floatCard {
-  0%, 100% { transform: translateY(0); }
-  50%       { transform: translateY(-8px); }
-}
-
-/* ================================================================
    ACCESSIBILITY & COMFORT
    ================================================================ */
+
+/* Wide screens use the scroll ruler on the right edge (ScrollRulerComponent) as the
+   page's scrollbar, so the browser's own is hidden at the same breakpoint. */
+@media (min-width: 1024px) {
+  html {
+    scrollbar-width: none;
+  }
+
+  html::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* While the logo intro plays, the navbar logo waits for the flying mark to land on it. */
+html.intro-running nav a[aria-label^='YE.'] {
+  opacity: 0;
+}
+
+/* On desktop the hero stays pinned and About slides up over it as a sheet
+   (see HeroComponent), so About needs its own opaque surface and a top edge. */
+@media (min-width: 1024px) {
+  #about {
+    z-index: 2;
+    background: var(--bg-main);
+    border-top: 1px solid var(--border-main);
+    border-radius: 2.5rem 2.5rem 0 0;
+    box-shadow: 0 -32px 64px -24px rgb(2 6 23 / 0.45);
+  }
+}
 
 /* Anchored sections land below the fixed navbar. */
 html {

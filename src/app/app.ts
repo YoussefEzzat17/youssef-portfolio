@@ -11,7 +11,10 @@ import { ContactComponent } from './features/contact/contact.component';
 import { FooterComponent } from './features/footer/footer.component';
 import { ThemeService } from './core/services/theme.service';
 import { SeoService } from './core/services/seo.service';
+import { MotionService } from './core/services/motion.service';
 import { SectionDividerComponent } from './shared/components/section-divider/section-divider.component';
+import { ScrollRulerComponent } from './shared/components/scroll-ruler/scroll-ruler.component';
+import { IntroComponent } from './shared/components/intro/intro.component';
 
 @Component({
   selector: 'app-root',
@@ -27,6 +30,8 @@ import { SectionDividerComponent } from './shared/components/section-divider/sec
     ContactComponent,
     FooterComponent,
     SectionDividerComponent,
+    ScrollRulerComponent,
+    IntroComponent,
   ],
   template: `
     <div class="min-h-screen bg-bg-main selection:bg-primary-600/30 relative">
@@ -36,6 +41,8 @@ import { SectionDividerComponent } from './shared/components/section-divider/sec
       <div id="tsparticles" class="fixed inset-0 z-0 pointer-events-none"></div>
 
       <app-navbar />
+      <app-scroll-ruler />
+      <app-intro />
 
       <main id="main" tabindex="-1" class="outline-none">
         <app-hero />
@@ -62,7 +69,7 @@ import { SectionDividerComponent } from './shared/components/section-divider/sec
           type="button"
           (click)="scrollToTop()"
           aria-label="Back to top"
-          class="fixed bottom-4 right-4 md:bottom-8 md:right-8 p-3 md:p-4 bg-primary-600 text-white rounded-full shadow-2xl hover:bg-primary-700 transition-all z-40 animate-in fade-in zoom-in"
+          class="fixed bottom-4 right-4 md:bottom-8 md:right-8 lg:right-16 p-3 md:p-4 bg-primary-600 text-white rounded-full shadow-2xl hover:bg-primary-700 transition-all z-40 animate-in fade-in zoom-in"
         >
           <svg class="w-5 h-5 md:w-6 md:h-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M5 15l7-7 7 7"></path>
@@ -77,6 +84,7 @@ import { SectionDividerComponent } from './shared/components/section-divider/sec
 export class App implements OnInit, AfterViewInit, OnDestroy {
   showBackToTop = signal(false);
   private ngZone = inject(NgZone);
+  private motion = inject(MotionService);
   private particlesEngine?: Engine;
 
   constructor(
@@ -109,6 +117,7 @@ export class App implements OnInit, AfterViewInit, OnDestroy {
 
   ngAfterViewInit() {
     this.initParticles();
+    this.initMotion();
   }
 
   ngOnDestroy() {
@@ -116,9 +125,19 @@ export class App implements OnInit, AfterViewInit, OnDestroy {
   }
 
   scrollToTop() {
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+    this.motion.scrollTo(0);
     document.querySelector<HTMLElement>('#main')?.focus({ preventScroll: true });
+  }
+
+  /** Scroll scenes are an enhancement: start them once the first paint is done. */
+  private initMotion() {
+    if (typeof window === 'undefined') return;
+    const start = () => this.motion.whenReady();
+    if ('requestIdleCallback' in window) {
+      requestIdleCallback(start, { timeout: 1500 });
+    } else {
+      setTimeout(start, 600);
+    }
   }
 
   private initParticles() {
