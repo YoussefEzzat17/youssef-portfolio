@@ -28,13 +28,6 @@ function canUseSpline(): boolean {
  */
 const SPLINE_RUNTIME = '/vendor/spline/runtime.js';
 
-/**
- * The scene opens with a slow zoom from a close-up to the resting pose, and plays it
- * again after every stop() and play(). The poster shows the resting pose, so the live
- * canvas stays hidden until the zoom is over and takes over from it unseen.
- */
-const SPLINE_SETTLE_MS = 4000;
-
 interface SplineApp {
   load(url: string): Promise<void>;
   dispose(): void;
@@ -85,22 +78,24 @@ interface SplineApp {
             </div>
           </div>
 
-          <!-- Right (under the text on narrow screens): the robot. A poster of it shows at once; the
-               live Spline scene fades in over it. The canvas must stay a plain grid child here:
-               nested inside an animated or container-sized wrapper the scene renders but never moves. -->
+          <!-- Right (under the text on narrow screens): the live Spline robot, alone. Only when it
+               cannot run (reduced motion, Save-Data, slow connection, failed load) a still image
+               of the same robot stands in. The canvas must stay a plain grid child here: nested
+               inside an animated or container-sized wrapper the scene renders but never moves. -->
           <div #splineWrap class="robot-spline" aria-hidden="true">
-            <img
-              class="robot-poster"
-              [class.is-covered]="splineReady()"
-              src="img/hero/robot-1000.webp"
-              srcset="img/hero/robot-560.webp 560w, img/hero/robot-1000.webp 1000w"
-              sizes="(min-width: 1024px) 38rem, 90vw"
-              width="1000"
-              height="1031"
-              alt=""
-              fetchpriority="high"
-              decoding="async"
-            />
+            @if (poster()) {
+              <img
+                class="robot-poster"
+                src="img/hero/robot-1000.webp"
+                srcset="img/hero/robot-560.webp 560w, img/hero/robot-1000.webp 1000w"
+                sizes="(min-width: 1024px) 38rem, 90vw"
+                width="1000"
+                height="1031"
+                alt=""
+                fetchpriority="high"
+                decoding="async"
+              />
+            }
             <canvas #splineCanvas [class.is-ready]="splineReady()"></canvas>
           </div>
         </div>
@@ -241,12 +236,6 @@ interface SplineApp {
       height: 100%;
       object-fit: contain;
       animation: hero-rise-in 1.1s cubic-bezier(0.16, 1, 0.3, 1) 0.15s backwards;
-    }
-
-    /* Once the live scene is up the poster is only a layer underneath; drop it after the fade. */
-    .robot-poster.is-covered {
-      opacity: 0;
-      transition: opacity 0.4s ease 0.15s;
     }
 
     /* The scene tracks the pointer from the whole window, so neither the canvas nor its
@@ -421,8 +410,10 @@ export class HeroComponent implements AfterViewInit, OnDestroy {
   private spline?: SplineApp;
   private stopSplineWatch?: () => void;
 
-  /** True once the live Spline scene has loaded and faded in over the poster. */
+  /** True once the live Spline scene has loaded and faded in. */
   readonly splineReady = signal(false);
+  /** A still image of the robot, only for visits where the live scene cannot run or failed. */
+  readonly poster = signal(typeof window !== 'undefined' && !canUseSpline());
   private revertScene?: () => void;
   private destroyed = false;
 
@@ -454,11 +445,9 @@ export class HeroComponent implements AfterViewInit, OnDestroy {
   }
 
   /**
-   * Swaps the poster for the live Spline robot (about 2 MB with its engine). Loading starts
-   * as soon as the page has loaded, in parallel with the logo intro: the live scene is
-   * hidden for its opening zoom anyway (see SPLINE_SETTLE_MS), so the sooner it starts the
-   * sooner the robot watches the cursor. If the scene never loads the poster simply stays,
-   * so the hero is never empty.
+   * Loads the live Spline robot (about 2 MB with its engine) as soon as the page has
+   * loaded, in parallel with the logo intro. It fades in with the scene's own opening zoom
+   * (a close-up that eases back), and is the only robot on the page.
    */
   private async loadSpline() {
     if (document.readyState !== 'complete') {
@@ -478,8 +467,10 @@ export class HeroComponent implements AfterViewInit, OnDestroy {
       }
       this.spline = app;
     } catch {
+      this.ngZone.run(() => this.poster.set(true));
       return;
     }
+    this.ngZone.run(() => this.splineReady.set(true));
 
     // The scene follows pointer moves made on its canvas, but the canvas ignores the
     // pointer (so the page scrolls over it). Hand it every real move on the page, so
@@ -536,11 +527,6 @@ export class HeroComponent implements AfterViewInit, OnDestroy {
       cancelAnimationFrame(frame);
       window.removeEventListener('pointermove', forward);
     };
-
-    // The hidden scene already follows the cursor, so it looks at it from the moment it shows.
-    await new Promise((resolve) => setTimeout(resolve, SPLINE_SETTLE_MS));
-    if (this.destroyed) return;
-    this.ngZone.run(() => this.splineReady.set(true));
   }
 
   /**
