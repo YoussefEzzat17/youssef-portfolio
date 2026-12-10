@@ -562,6 +562,15 @@ app-skills {
   animation: blob 15s infinite alternate ease-in-out;
 }
 
+/* Touch screens: the big blurred blobs stand still and use a smaller blur. A moving, heavily
+   blurred layer is costly to keep painting, and phone browsers drop pages that get too heavy. */
+@media (hover: none) and (pointer: coarse) {
+  .animate-blob {
+    animation: none;
+    filter: blur(50px) !important;
+  }
+}
+
 /* Animation delays for staggered blob movement */
 .animation-delay-2000 { animation-delay: 2s; }
 .animation-delay-4000 { animation-delay: 4s; }

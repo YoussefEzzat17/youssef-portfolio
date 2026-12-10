@@ -14,7 +14,7 @@ const SPLINE_SCENE = 'https://prod.spline.design/kZDDjO5HuC9GJUM2/scene.splineco
  * The scene is the heaviest thing on the page (about 2 MB plus a WebGL context), and some
  * phones' browsers kill the tab when the page gets too heavy.
  */
-const SPLINE_ON_PHONES = true;
+const SPLINE_ON_PHONES = false;
 
 /** Marks "a Spline start is in progress". If it is still there on the next load, the tab was killed. */
 const SPLINE_GUARD = 'spline-attempt';
