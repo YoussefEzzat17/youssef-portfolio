@@ -9,6 +9,8 @@ interface TimelineItem {
   description: string;
   certificateLink?: string;
   iconType: string;
+  /** Short chips taken from the description. */
+  tags: string[];
 }
 
 /**
@@ -25,7 +27,7 @@ interface TimelineItem {
     <section id="experience" class="py-12 md:py-24">
       <div class="container mx-auto px-6">
         <div class="text-center mb-20">
-          <h2 appReveal class="text-4xl md:text-5xl mb-4">My Journey</h2>
+          <h2 appReveal class="tl__title font-display font-bold text-text-main">My Journey</h2>
           <p appReveal [delay]="100" class="text-text-muted max-w-2xl mx-auto">
             A timeline of my professional growth and educational background.
           </p>
@@ -54,12 +56,18 @@ interface TimelineItem {
                 </div>
 
                 <!-- Content card -->
-                <div class="w-full md:w-[45%] pl-8 md:pl-0">
+                <div class="tl__side relative w-full md:w-[45%] pl-8 md:pl-0">
+                  <span class="tl__link" aria-hidden="true"></span>
                   <div class="tl__card p-8 bg-bg-card border border-border-main rounded-3xl">
                     <span class="tl__date text-xs font-bold uppercase tracking-widest mb-2 block">{{ item.date }}</span>
                     <h3 class="text-xl font-display mb-1">{{ item.title }}</h3>
                     <h4 class="text-text-muted text-sm mb-4">{{ item.company }}</h4>
                     <p class="text-sm text-text-muted leading-relaxed">{{ item.description }}</p>
+                    <ul class="tl__tags" aria-label="Skills used">
+                      @for (tag of item.tags; track tag) {
+                        <li class="tl__tag">{{ tag }}</li>
+                      }
+                    </ul>
 
                     @if (item.certificateLink) {
                       <div class="mt-6 pt-4 border-t border-border-main/50 flex justify-end">
@@ -100,6 +108,74 @@ interface TimelineItem {
     </section>
   `,
   styles: `
+    .tl__title {
+      margin-bottom: 1rem;
+      font-size: clamp(2.25rem, 5vw, 4.25rem);
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+    }
+
+    .tl__tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin: 1.25rem 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .tl__tag {
+      padding: 0.25rem 0.7rem;
+      border: 1px solid var(--border-main);
+      border-radius: 9999px;
+      font-size: 0.6875rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      transition:
+        border-color 0.5s ease,
+        color 0.5s ease;
+    }
+
+    .tl__item.is-lit .tl__tag {
+      border-color: rgb(59 130 246 / 0.4);
+      color: var(--text-main);
+    }
+
+    /* A short bar from the line to the card; it draws itself when the stop lights up. */
+    .tl__link {
+      position: absolute;
+      top: 50%;
+      left: 0;
+      width: 2rem;
+      height: 2px;
+      background: linear-gradient(to right, var(--primary-500), #a855f7);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.1s;
+    }
+
+    .tl__item.is-lit .tl__link {
+      transform: scaleX(1);
+    }
+
+    @media (min-width: 768px) {
+      .tl__link {
+        width: 11%;
+      }
+
+      [data-side='left'] .tl__link {
+        left: auto;
+        right: -11%;
+        transform-origin: right;
+      }
+
+      [data-side='right'] .tl__link {
+        left: -11%;
+        transform-origin: left;
+      }
+    }
+
     .tl__fill {
       background: linear-gradient(to bottom, var(--primary-500), #a855f7);
       box-shadow: 0 0 18px rgb(99 102 241 / 0.55);
@@ -219,6 +295,7 @@ export class ExperienceComponent implements AfterViewInit, OnDestroy {
         'Working as a Frontend Developer, contributing to the modernization of internal portals and banking applications using Angular.',
       certificateLink: undefined,
       iconType: 'work',
+      tags: ['Angular', 'Banking apps', 'Internal portals'],
     },
     {
       date: '2024 - 2025',
@@ -229,6 +306,7 @@ export class ExperienceComponent implements AfterViewInit, OnDestroy {
       certificateLink:
         'https://drive.google.com/file/d/1RwC_DQP3PpgfZ-SPduEiwSH0TyUkFXzr/view?usp=sharing',
       iconType: 'programming',
+      tags: ['Angular', 'React', 'Node.js', 'UI/UX'],
     },
     {
       date: '2018 - 2022',
@@ -238,6 +316,7 @@ export class ExperienceComponent implements AfterViewInit, OnDestroy {
         "Earned my Bachelor's degree with a focus on Computer Science. Built a strong foundation in algorithms, data structures, and software engineering principles.",
       certificateLink: 'https://drive.google.com/file/d/1Q9mgBDCMZjTKROsl9-8hAwb9tm7fj1Bd/view',
       iconType: 'graduated',
+      tags: ['Algorithms', 'Data structures', 'Software engineering'],
     },
   ];
 }
