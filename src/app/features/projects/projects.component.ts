@@ -114,28 +114,10 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
               <div class="spot__stage">
               <!-- Wide screens open with three phones; the outer two swing away as you scroll -->
               <div #sideLeft class="sphone sphone--left" aria-hidden="true">
-                <div class="sphone__persp">
-                  <div class="sphone__body">
-                    <div class="sphone__face sphone__front">
-                      <img [src]="labPhone[1].base + '-390.webp'" alt="" width="390" height="844" loading="lazy" decoding="async" />
-                    </div>
-                    <div class="sphone__face sphone__back">
-                      <span class="sphone__cam"><i></i><i></i><i></i></span>
-                    </div>
-                  </div>
-                </div>
+                <ng-container [ngTemplateOutlet]="iphone" [ngTemplateOutletContext]="{ side: 'left', src: labPhone[1].base }" />
               </div>
               <div #sideRight class="sphone sphone--right" aria-hidden="true">
-                <div class="sphone__persp">
-                  <div class="sphone__body">
-                    <div class="sphone__face sphone__front">
-                      <img [src]="labPhone[2].base + '-390.webp'" alt="" width="390" height="844" loading="lazy" decoding="async" />
-                    </div>
-                    <div class="sphone__face sphone__back">
-                      <span class="sphone__cam"><i></i><i></i><i></i></span>
-                    </div>
-                  </div>
-                </div>
+                <ng-container [ngTemplateOutlet]="iphone" [ngTemplateOutletContext]="{ side: 'right', src: labPhone[2].base }" />
               </div>
               <div #device class="device" aria-hidden="true">
                 <span #notch class="device__notch"></span>
@@ -589,6 +571,33 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
         </div>
       }
     </section>
+
+    <!-- A white-titanium iPhone, built as a thick slab of layers: front glass, a back with the camera
+         plateau, side buttons, and a stack of rounded slices that make the rim. -->
+    <ng-template #iphone let-side="side" let-src="src">
+      <div class="sphone__persp">
+        <div class="sphone__body" [attr.data-side]="side">
+          @for (slab of slabs; track slab.z) {
+            <i class="sphone__slab" [style.--z]="slab.z" [style.--l]="slab.l"></i>
+          }
+          <span class="sphone__btn sphone__btn--a"></span>
+          <span class="sphone__btn sphone__btn--b"></span>
+          <span class="sphone__btn sphone__btn--c"></span>
+          <div class="sphone__face sphone__front">
+            <img [src]="src + '-390.webp'" alt="" width="390" height="844" loading="lazy" decoding="async" />
+            <span class="sphone__island"></span>
+            <span class="sphone__glare"></span>
+          </div>
+          <div class="sphone__face sphone__back">
+            <span class="sphone__panel"></span>
+            <span class="sphone__plateau">
+              <i class="lens lens--1"></i><i class="lens lens--2"></i><i class="lens lens--3"></i>
+              <i class="flash"></i><i class="lidar"></i>
+            </span>
+          </div>
+        </div>
+      </div>
+    </ng-template>
   `,
   styles: `
     /* ── Desktop showcase: a pinned stage whose index follows the scroll ── */
@@ -913,10 +922,10 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
       width: calc(var(--phone-h) * 0.47);
       height: var(--phone-h);
       padding: var(--bezel);
-      border: 1px solid rgb(255 255 255 / 0.1);
+      border: 2px solid #c9ccd4;
       border-radius: var(--radius);
-      background: #0b0d12;
-      box-shadow: 0 40px 80px -40px rgb(2 6 23 / 0.7);
+      background: #05070a;
+      box-shadow: 0 40px 80px -40px rgb(2 6 23 / 0.7), inset 0 0 0 1px rgb(255 255 255 / 0.08);
     }
 
     .device__notch {
@@ -960,13 +969,17 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
 
     /* The two phones beside the middle one (wide screens only; see the media query below). */
     .sphone {
+      --w: calc(var(--phone-h) * 0.47);
+      --depth: calc(var(--w) * 0.11);
+      --step: calc(var(--depth) / 12);
+      --r: calc(var(--w) * 0.15);
       display: none;
     }
 
     .sphone__persp {
       width: 100%;
       height: 100%;
-      perspective: 900px;
+      perspective: 1100px;
     }
 
     .sphone__body {
@@ -976,56 +989,165 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
       transform-style: preserve-3d;
     }
 
+    .sphone__slab {
+      position: absolute;
+      inset: 0;
+      border-radius: var(--r);
+      background: hsl(220 7% calc(var(--l) * 1%));
+      transform: translateZ(calc(var(--z) * var(--step)));
+    }
+
     .sphone__face {
       position: absolute;
       inset: 0;
       overflow: hidden;
-      border-radius: 2.4rem;
+      border-radius: var(--r);
       backface-visibility: hidden;
     }
 
+    /* Front: thin black bezel inside a silver rim, the screen, a dynamic island and a glare */
     .sphone__front {
-      padding: 0.7rem;
-      border: 1px solid rgb(255 255 255 / 0.1);
-      background: #0b0d12;
+      padding: calc(var(--w) * 0.025);
+      border: calc(var(--w) * 0.012) solid #d4d7de;
+      background: #040506;
+      transform: translateZ(calc(var(--depth) / 2));
     }
 
     .sphone__front img {
       width: 100%;
       height: 100%;
-      border-radius: 1.7rem;
+      border-radius: calc(var(--r) - var(--w) * 0.03);
       object-fit: cover;
       object-position: top;
     }
 
-    .sphone__back {
-      transform: rotateY(180deg);
-      background: linear-gradient(160deg, #e6e8ee, #b9bdc8);
-    }
-
-    .sphone__cam {
+    .sphone__island {
       position: absolute;
-      top: 4%;
-      left: 7%;
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 12%;
-      width: 46%;
-      aspect-ratio: 1;
-      padding: 9%;
-      border-radius: 1.1rem;
-      background: #c9ccd5;
-      box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.5), 0 2px 8px rgb(0 0 0 / 0.2);
+      top: 2.2%;
+      left: 50%;
+      width: 28%;
+      height: 2.6%;
+      transform: translateX(-50%);
+      border-radius: 9999px;
+      background: #000;
     }
 
-    .sphone__cam i {
+    .sphone__glare {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(115deg, rgb(255 255 255 / 0.14), transparent 38%, transparent 70%, rgb(255 255 255 / 0.05));
+      pointer-events: none;
+    }
+
+    /* Back: frosted glass in a silver rim, with the camera plateau raised at the top left */
+    .sphone__back {
+      border: calc(var(--w) * 0.014) solid #d9dce2;
+      background: linear-gradient(160deg, #e4e6eb, #cfd2d9);
+      transform: rotateY(180deg) translateZ(calc(var(--depth) / 2));
+    }
+
+    .sphone__panel {
+      position: absolute;
+      inset: 31% 6% 4% 6%;
+      border-radius: calc(var(--r) * 0.8);
+      background: linear-gradient(170deg, #f1f1f3, #e3e4e8);
+      box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.6);
+    }
+
+    .sphone__plateau {
+      position: absolute;
+      top: 3%;
+      left: 5%;
+      width: 66%;
+      height: 26%;
+      border-radius: calc(var(--r) * 0.7);
+      background: linear-gradient(150deg, #bfc1c7, #a4a7ae);
+      box-shadow: 0 4px 10px rgb(0 0 0 / 0.25), inset 0 0 0 1px rgb(255 255 255 / 0.35);
+    }
+
+    .lens,
+    .flash,
+    .lidar {
+      position: absolute;
       border-radius: 50%;
-      background: radial-gradient(circle at 35% 30%, #2a2f3b, #07090d 70%);
-      box-shadow: 0 0 0 3px #9ea3af;
     }
 
-    .sphone__cam i:last-child {
-      grid-column: 1;
+    .lens {
+      width: 38%;
+      aspect-ratio: 1;
+      background: radial-gradient(circle at 34% 30%, #384153 0 8%, #07090d 55%);
+      box-shadow: 0 0 0 calc(var(--w) * 0.018) #d3d6dd, 0 0 0 calc(var(--w) * 0.03) #8f939c, 0 2px 6px rgb(0 0 0 / 0.5);
+    }
+
+    .lens--1 {
+      top: 9%;
+      left: 8%;
+    }
+
+    .lens--2 {
+      top: 28%;
+      left: 40%;
+    }
+
+    .lens--3 {
+      top: 52%;
+      left: 8%;
+    }
+
+    .flash {
+      top: 10%;
+      right: 9%;
+      width: 13%;
+      aspect-ratio: 1;
+      background: radial-gradient(circle, #fff7d8, #e8e0c0 70%);
+      box-shadow: 0 0 0 2px #cfd2d9;
+    }
+
+    .lidar {
+      bottom: 12%;
+      right: 9%;
+      width: 15%;
+      aspect-ratio: 1;
+      background: #05070a;
+      box-shadow: 0 0 0 2px #d3d6dd;
+    }
+
+    /* The three buttons stand off the edge, at mid depth. Seen from the back the edge is on the
+       other side, hence the two cases. */
+    .sphone__btn {
+      position: absolute;
+      width: calc(var(--depth) * 0.45);
+      border-radius: 2px;
+      background: linear-gradient(to bottom, #e9ebef, #b8bbc3);
+      left: 0;
+      transform-origin: left center;
+    }
+
+    .sphone__btn--a {
+      top: 15%;
+      height: 5%;
+    }
+
+    .sphone__btn--b {
+      top: 24%;
+      height: 9%;
+    }
+
+    .sphone__btn--c {
+      top: 36%;
+      height: 9%;
+    }
+
+    [data-side='right'] .sphone__btn {
+      left: 100%;
+      transform: rotateY(90deg) translateZ(calc(var(--depth) * 0.225));
+      transform-origin: left center;
+    }
+
+    [data-side='left'] .sphone__btn {
+      left: 0;
+      transform: rotateY(-90deg) translateZ(calc(var(--depth) * 0.225));
+      transform-origin: left center;
     }
 
     @media (min-width: 1024px) {
@@ -1460,6 +1582,9 @@ export class ProjectsComponent implements AfterViewInit, OnDestroy {
     ...this.projects.filter((project) => project.category !== 'Angular'),
   ];
   readonly lab: Project = this.showcaseProjects[0];
+
+  /** The rim of the side phones: 13 rounded slices, brightest in the middle so the edge reads as rounded. */
+  readonly slabs = Array.from({ length: 13 }, (_, i) => ({ z: i - 6, l: Math.round(84 - 26 * (Math.abs(i - 6) / 6) ** 2) }));
 
   /** Angular Lab pages shown on the phone, then on the desktop window. Names are the app's own pages. */
   readonly labPhone = [
