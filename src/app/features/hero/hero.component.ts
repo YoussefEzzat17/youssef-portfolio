@@ -10,12 +10,34 @@ import { MotionService } from '../../core/services/motion.service';
 const SPLINE_SCENE = 'https://prod.spline.design/kZDDjO5HuC9GJUM2/scene.splinecode';
 
 /**
+ * Set to false to give phones the still image of the robot instead of the live 3D scene.
+ * The scene is the heaviest thing on the page (about 2 MB plus a WebGL context), and some
+ * phones' browsers kill the tab when the page gets too heavy.
+ */
+const SPLINE_ON_PHONES = true;
+
+/** Marks "a Spline start is in progress". If it is still there on the next load, the tab was killed. */
+const SPLINE_GUARD = 'spline-attempt';
+
+function isPhone(): boolean {
+  return window.matchMedia('(hover: none) and (pointer: coarse)').matches && window.innerWidth < 1024;
+}
+
+/**
  * Spline is about 2 MB, so it stays off when the visitor asks for less motion or data
- * (reduced motion, Save-Data, a slow connection, very little memory). They get the
- * poster image of the same robot instead, so the hero looks the same either way.
+ * (reduced motion, Save-Data, a slow connection, very little memory), when the previous
+ * try in this tab never finished (the browser killed the page: see SPLINE_GUARD), and on
+ * phones if SPLINE_ON_PHONES is off. They get the poster image of the same robot instead,
+ * so the hero looks the same either way.
  */
 function canUseSpline(): boolean {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+  if (!SPLINE_ON_PHONES && isPhone()) return false;
+  try {
+    if (sessionStorage.getItem(SPLINE_GUARD)) return false;
+  } catch {
+    // Storage can be blocked: carry on without the guard.
+  }
   const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean; effectiveType?: string } };
   if (nav.connection?.saveData || /(^|slow-)(2g|3g)$/.test(nav.connection?.effectiveType ?? '')) return false;
   return (nav.deviceMemory ?? 4) >= 2;
@@ -205,28 +227,6 @@ interface SplineApp {
       margin-bottom: -5rem;
       transform-origin: 50% 100%;
       pointer-events: none;
-      /* The mask opens a gap down the middle on scroll (the robot splits open) and, as the
-         robot rises off the bottom edge, fades the scene's cut-off legs. */
-      -webkit-mask-image:
-        linear-gradient(
-          to right,
-          #000 calc(50% - var(--gap)),
-          transparent calc(50% - var(--gap)),
-          transparent calc(50% + var(--gap)),
-          #000 calc(50% + var(--gap))
-        ),
-        linear-gradient(to bottom, #000 calc(100% - var(--fade)), transparent);
-      -webkit-mask-composite: source-in;
-      mask-image:
-        linear-gradient(
-          to right,
-          #000 calc(50% - var(--gap)),
-          transparent calc(50% - var(--gap)),
-          transparent calc(50% + var(--gap)),
-          #000 calc(50% + var(--gap))
-        ),
-        linear-gradient(to bottom, #000 calc(100% - var(--fade)), transparent);
-      mask-composite: intersect;
     }
 
     .robot-poster {
@@ -350,6 +350,28 @@ interface SplineApp {
         bottom: 0;
         width: var(--rw);
         margin: 0 0 0 calc(var(--rw) / -2);
+        /* The mask opens a gap down the middle on scroll (the robot splits open) and, as the
+           robot rises off the bottom edge, fades the scene's cut-off legs. */
+        -webkit-mask-image:
+          linear-gradient(
+            to right,
+            #000 calc(50% - var(--gap)),
+            transparent calc(50% - var(--gap)),
+            transparent calc(50% + var(--gap)),
+            #000 calc(50% + var(--gap))
+          ),
+          linear-gradient(to bottom, #000 calc(100% - var(--fade)), transparent);
+        -webkit-mask-composite: source-in;
+        mask-image:
+          linear-gradient(
+            to right,
+            #000 calc(50% - var(--gap)),
+            transparent calc(50% - var(--gap)),
+            transparent calc(50% + var(--gap)),
+            #000 calc(50% + var(--gap))
+          ),
+          linear-gradient(to bottom, #000 calc(100% - var(--fade)), transparent);
+        mask-composite: intersect;
       }
     }
 
@@ -431,6 +453,20 @@ export class HeroComponent implements AfterViewInit, OnDestroy {
     this.revertScene?.();
     this.stopSplineWatch?.();
     this.spline?.dispose();
+    this.restorePixelRatio?.();
+  }
+
+  private restorePixelRatio?: () => void;
+
+  /** Makes the page report a lower devicePixelRatio, which is what the Spline runtime sizes its canvas by. */
+  private capPixelRatio(max: number) {
+    const original = Object.getOwnPropertyDescriptor(window, 'devicePixelRatio');
+    const real = window.devicePixelRatio;
+    Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: () => Math.min(real, max) });
+    this.restorePixelRatio = () => {
+      if (original) Object.defineProperty(window, 'devicePixelRatio', original);
+      else delete (window as { devicePixelRatio?: number }).devicePixelRatio;
+    };
   }
 
   scrollTo(id: string) {
@@ -461,6 +497,25 @@ export class HeroComponent implements AfterViewInit, OnDestroy {
     );
     if (this.destroyed) return;
 
+    // Raise the guard now; it comes down once the scene has run for a while, or when the page
+    // is left normally. A killed tab never gets to do either, so the next load skips Spline.
+    const lower = () => {
+      try {
+        sessionStorage.removeItem(SPLINE_GUARD);
+      } catch {
+        // ignore
+      }
+    };
+    try {
+      sessionStorage.setItem(SPLINE_GUARD, '1');
+    } catch {
+      // ignore
+    }
+    window.addEventListener('pagehide', lower, { once: true });
+
+    // Phones draw the canvas at 3x; the scene looks the same at 1.5x with a quarter of the memory.
+    if (isPhone()) this.capPixelRatio(1.5);
+
     try {
       const runtime: { Application: new (canvas: HTMLCanvasElement) => SplineApp } = await import(
         /* @vite-ignore */ SPLINE_RUNTIME
@@ -473,10 +528,12 @@ export class HeroComponent implements AfterViewInit, OnDestroy {
       }
       this.spline = app;
     } catch {
+      lower();
       this.ngZone.run(() => this.poster.set(true));
       return;
     }
     this.ngZone.run(() => this.splineReady.set(true));
+    setTimeout(lower, 8000);
 
     // The scene follows pointer moves made on its canvas, but the canvas ignores the
     // pointer (so the page scrolls over it). Hand it every real move on the page, so
@@ -575,12 +632,10 @@ export class HeroComponent implements AfterViewInit, OnDestroy {
           const box = robot.getBoundingClientRect();
           return window.innerWidth / 2 - (box.left + box.width / 2);
         };
-        // Narrow: from where it stands under the text to the middle of the screen.
-        const lift = () => {
-          const parent = robot.offsetParent as HTMLElement | null;
-          const top = robot.offsetTop + (parent?.offsetTop ?? 0);
-          return window.innerHeight / 2 - (top + robot.offsetHeight / 2);
-        };
+        // Narrow: the hero is taller than the screen, so the robot (which stands on the hero's
+        // bottom edge) starts partly below the fold. Lift it until that edge is the bottom of the
+        // screen. Its cut-off legs stay out of sight there, with no mask needed to hide them.
+        const lift = () => -Math.max(0, hero.offsetHeight - window.innerHeight);
 
         const timeline = gsap.timeline({
           defaults: { ease: 'none' },
@@ -605,13 +660,18 @@ export class HeroComponent implements AfterViewInit, OnDestroy {
           .fromTo(this.cue().nativeElement, { opacity: 1 }, { opacity: 0, duration: 0.15 }, 0)
           .fromTo(
             robot,
-            { x: 0, y: 0, scale: 1, '--fade': '0%' },
+            wide ? { x: 0, y: 0, scale: 1, '--fade': '0%' } : { y: 0, scale: 1 },
             wide
               ? { x: toCentre, y: () => -window.innerHeight * 0.04, scale: 1.05, '--fade': '20%', duration: 0.4, ease: 'power2.inOut' }
-              : { y: lift, scale: 1.06, '--fade': '22%', duration: 0.45, ease: 'power2.inOut' },
+              : { y: lift, scale: 1.06, duration: 0.45, ease: 'power2.inOut' },
             0,
-          )
-          .fromTo(robot, { '--gap': '0%' }, { '--gap': '55%', duration: 0.5, ease: 'power2.in' }, 0.45)
+          );
+        // Wide: the robot splits down the middle (a mask opens). Phones skip the mask, which
+        // would repaint a large WebGL layer every frame: the robot rises, then flies toward you
+        // and fades out, which shows the line behind it just the same.
+        if (wide) timeline.fromTo(robot, { '--gap': '0%' }, { '--gap': '55%', duration: 0.5, ease: 'power2.in' }, 0.45);
+        else timeline.fromTo(robot, { opacity: 1, scale: 1.06 }, { opacity: 0, scale: 1.3, duration: 0.4, ease: 'power2.in' }, 0.5);
+        timeline
           .fromTo(this.reveal().nativeElement, { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.3 }, 0.6);
       },
     );
