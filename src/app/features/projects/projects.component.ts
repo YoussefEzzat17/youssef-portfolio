@@ -591,8 +591,51 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
           <div class="sphone__face sphone__back">
             <span class="sphone__sheen"></span>
             <span class="sphone__plateau">
-              <i class="lens lens--1"></i><i class="lens lens--2"></i><i class="lens lens--3"></i>
-              <i class="flash"></i><i class="lidar"></i>
+              @if (side === 'left') {
+                <svg class="sphone__cam" viewBox="0 0 100 100" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="camRing" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0" stop-color="#d4d7de" />
+                      <stop offset="0.4" stop-color="#7a7e88" />
+                      <stop offset="1" stop-color="#25282e" />
+                    </linearGradient>
+                    <radialGradient id="camGlass" cx="0.38" cy="0.34" r="0.75">
+                      <stop offset="0" stop-color="#2b2d57" />
+                      <stop offset="0.35" stop-color="#0c0e1b" />
+                      <stop offset="1" stop-color="#020307" />
+                    </radialGradient>
+                    <radialGradient id="camCoat" cx="0.5" cy="0.5" r="0.5">
+                      <stop offset="0.55" stop-color="#3b2a6e" stop-opacity="0" />
+                      <stop offset="0.88" stop-color="#5b3fae" stop-opacity="0.5" />
+                      <stop offset="1" stop-color="#2a7f9f" stop-opacity="0.4" />
+                    </radialGradient>
+                    <radialGradient id="camFlash" cx="0.4" cy="0.35" r="0.7">
+                      <stop offset="0" stop-color="#fffbe6" />
+                      <stop offset="1" stop-color="#cdb878" />
+                    </radialGradient>
+                  </defs>
+                  @for (lens of lenses; track lens.x) {
+                    <g [attr.transform]="'translate(' + lens.x + ' ' + lens.y + ')'">
+                      <circle r="20" cy="1.6" fill="#000" opacity="0.45" />
+                      <circle r="19" fill="url(#camRing)" />
+                      <circle r="16.4" fill="#0a0b10" />
+                      <circle r="15.2" fill="none" stroke="#3d4048" stroke-width="0.6" />
+                      <circle r="14.2" fill="url(#camGlass)" />
+                      <circle r="14.2" fill="url(#camCoat)" />
+                      <circle r="9.6" fill="none" stroke="#1c1f33" stroke-width="1" />
+                      <circle r="5.2" fill="#06070c" stroke="#2c3046" stroke-width="0.6" />
+                      <ellipse cx="-5" cy="-6.5" rx="4.4" ry="2.3" transform="rotate(-35)" fill="#fff" opacity="0.22" />
+                      <circle cx="5.5" cy="6" r="1.1" fill="#8472e0" opacity="0.6" />
+                    </g>
+                  }
+                  <circle cx="82" cy="17" r="7" fill="url(#camRing)" />
+                  <circle cx="82" cy="17" r="5" fill="url(#camFlash)" />
+                  <circle cx="62" cy="13" r="1.7" fill="#040508" />
+                  <circle cx="82" cy="83" r="7.4" fill="url(#camRing)" />
+                  <circle cx="82" cy="83" r="5.4" fill="#05060a" />
+                  <ellipse cx="80.5" cy="81" rx="2.2" ry="1.2" transform="rotate(-35 80.5 81)" fill="#fff" opacity="0.18" />
+                </svg>
+              }
             </span>
           </div>
         </div>
@@ -1057,65 +1100,18 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
     .sphone__plateau {
       position: absolute;
       top: 3%;
-      left: 5%;
-      width: 66%;
-      height: 26%;
-      border-radius: calc(var(--r) * 0.7);
-      background: linear-gradient(150deg, #30343c, #1a1d23);
-      box-shadow: 0 5px 12px rgb(0 0 0 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.2), inset 0 0 0 1px rgb(255 255 255 / 0.08);
-    }
-
-    .lens,
-    .flash,
-    .lidar {
-      position: absolute;
-      border-radius: 50%;
-    }
-
-    .lens {
-      width: 38%;
+      left: 6%;
+      width: 64%;
       aspect-ratio: 1;
-      background:
-        radial-gradient(circle at 32% 28%, #5a5fa8 0 5%, transparent 14%),
-        radial-gradient(circle at 50% 50%, #0b0d14 0 38%, #1d2030 48%, #05070a 70%);
-      box-shadow:
-        0 0 0 calc(var(--w) * 0.016) #6c7079,
-        0 0 0 calc(var(--w) * 0.03) #2a2d33,
-        0 0 0 calc(var(--w) * 0.036) #50545c,
-        0 3px 8px rgb(0 0 0 / 0.6);
+      border-radius: calc(var(--r) * 0.85);
+      background: linear-gradient(150deg, #2e3139, #181b21);
+      box-shadow: 0 6px 14px rgb(0 0 0 / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.22), inset 0 0 0 1px rgb(255 255 255 / 0.07);
     }
 
-    .lens--1 {
-      top: 9%;
-      left: 8%;
-    }
-
-    .lens--2 {
-      top: 28%;
-      left: 40%;
-    }
-
-    .lens--3 {
-      top: 52%;
-      left: 8%;
-    }
-
-    .flash {
-      top: 10%;
-      right: 9%;
-      width: 13%;
-      aspect-ratio: 1;
-      background: radial-gradient(circle, #fff3cf, #d9c98f 70%);
-      box-shadow: 0 0 0 2px #5b5f68;
-    }
-
-    .lidar {
-      bottom: 12%;
-      right: 9%;
-      width: 15%;
-      aspect-ratio: 1;
-      background: #05070a;
-      box-shadow: 0 0 0 2px #50545c;
+    .sphone__cam {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
     }
 
     /* The three buttons stand off the edge, at mid depth. Seen from the back the edge is on the
@@ -1590,6 +1586,13 @@ export class ProjectsComponent implements AfterViewInit, OnDestroy {
   readonly lab: Project = this.showcaseProjects[0];
 
   /** The rim of the side phones: 13 rounded slices, a little lighter in the middle so the edge reads as rounded. */
+  /** Lens centres on the camera plateau (a 100 by 100 drawing): two on the left, one in the middle right. */
+  readonly lenses = [
+    { x: 29, y: 28 },
+    { x: 29, y: 72 },
+    { x: 70, y: 50 },
+  ];
+
   readonly slabs = Array.from({ length: 13 }, (_, i) => ({ z: i - 6, l: Math.round(36 - 22 * (Math.abs(i - 6) / 6) ** 2) }));
 
   /** Angular Lab pages shown on the phone, then on the desktop window. Names are the app's own pages. */
