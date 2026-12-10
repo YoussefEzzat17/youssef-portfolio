@@ -242,6 +242,14 @@ export class SkillsComponent implements AfterViewInit, OnDestroy {
       icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/express/express-original.svg',
     },
     {
+      name: 'Java',
+      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/java/java-original.svg',
+    },
+    {
+      name: 'Spring Boot',
+      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/spring/spring-original.svg',
+    },
+    {
       name: 'Vite',
       icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/vite/vite-original.svg',
     },
@@ -323,12 +331,13 @@ export class SkillsComponent implements AfterViewInit, OnDestroy {
         if (!kit) return;
         const { gsap, ScrollTrigger } = kit;
         const state = { turn: 0, drift: 0 };
-        const render = () => draw(state.turn * Math.PI * 2 + state.drift);
+        const render = () => draw(state.turn * Math.PI * 4 + state.drift);
         this.redraw = render;
 
-        // A slow drift keeps the rings alive between scrolls, only while on screen.
+        // The rings turn by themselves (about 28 s a turn) while on screen; scrolling adds two
+        // quick turns across the pinned stretch, so they sweep round as the section is read.
         const tick = (_time: number, delta: number) => {
-          state.drift += delta * 0.00004;
+          state.drift += delta * 0.00022;
           render();
         };
         const mm = gsap.matchMedia(this.stage().nativeElement);
