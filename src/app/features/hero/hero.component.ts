@@ -33,7 +33,7 @@ const SPLINE_RUNTIME = '/vendor/spline/runtime.js';
  * again after every stop() and play(). The poster shows the resting pose, so the live
  * canvas stays hidden until the zoom is over and takes over from it unseen.
  */
-const SPLINE_SETTLE_MS = 4500;
+const SPLINE_SETTLE_MS = 4000;
 
 interface SplineApp {
   load(url: string): Promise<void>;
@@ -454,14 +454,16 @@ export class HeroComponent implements AfterViewInit, OnDestroy {
   }
 
   /**
-   * Swaps the poster for the live Spline robot (about 2 MB with its engine), only after
-   * the intro has finished and the page is idle. If the scene never loads the poster simply stays, so the hero is never empty.
+   * Swaps the poster for the live Spline robot (about 2 MB with its engine). Loading starts
+   * as soon as the page has loaded, in parallel with the logo intro: the live scene is
+   * hidden for its opening zoom anyway (see SPLINE_SETTLE_MS), so the sooner it starts the
+   * sooner the robot watches the cursor. If the scene never loads the poster simply stays,
+   * so the hero is never empty.
    */
   private async loadSpline() {
-    await this.introFinished();
-    await new Promise<void>((resolve) =>
-      'requestIdleCallback' in window ? requestIdleCallback(() => resolve(), { timeout: 2500 }) : setTimeout(resolve, 1200),
-    );
+    if (document.readyState !== 'complete') {
+      await new Promise((resolve) => window.addEventListener('load', resolve, { once: true }));
+    }
     if (this.destroyed) return;
 
     try {
@@ -478,10 +480,6 @@ export class HeroComponent implements AfterViewInit, OnDestroy {
     } catch {
       return;
     }
-
-    await new Promise((resolve) => setTimeout(resolve, SPLINE_SETTLE_MS));
-    if (this.destroyed) return;
-    this.ngZone.run(() => this.splineReady.set(true));
 
     // The scene follows pointer moves made on its canvas, but the canvas ignores the
     // pointer (so the page scrolls over it). Hand it every real move on the page, so
@@ -538,21 +536,11 @@ export class HeroComponent implements AfterViewInit, OnDestroy {
       cancelAnimationFrame(frame);
       window.removeEventListener('pointermove', forward);
     };
-  }
 
-  /** Resolves once the logo intro has handed over (immediately if it is not running). */
-  private introFinished(): Promise<void> {
-    const root = document.documentElement;
-    if (!root.classList.contains('intro-running')) return Promise.resolve();
-    return new Promise((resolve) => {
-      const observer = new MutationObserver(() => {
-        if (!root.classList.contains('intro-running')) {
-          observer.disconnect();
-          resolve();
-        }
-      });
-      observer.observe(root, { attributes: true, attributeFilter: ['class'] });
-    });
+    // The hidden scene already follows the cursor, so it looks at it from the moment it shows.
+    await new Promise((resolve) => setTimeout(resolve, SPLINE_SETTLE_MS));
+    if (this.destroyed) return;
+    this.ngZone.run(() => this.splineReady.set(true));
   }
 
   /**

@@ -1079,6 +1079,7 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
       }
 
       .spot__inner {
+        --room: calc(100svh - 21rem);
         grid-template-columns: minmax(0, 1fr);
         gap: 2.5rem;
         min-height: 0;
@@ -1091,12 +1092,19 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
       }
 
       /* The pinned column comes first: heading, a line of explanation, the device. The
-         lede, features and buttons follow once it lets go. */
+         lede, features and buttons follow once it lets go. By then the device has shrunk
+         from a phone to a desktop window, but the column keeps its pinned height, so the
+         text is pulled up by the difference (the desktop window's height, as in the
+         scene's deskH, minus the phone's). */
       .spot__col {
-        --phone-h: min(34rem, calc(100svh - 21rem));
+        --phone-h: min(34rem, var(--room));
         order: -1;
         justify-content: flex-start;
-        min-height: calc(100svh - 5rem);
+      }
+
+      .spot__copy {
+        --desk-w: min(100vw - 3rem, 42rem, calc(var(--room) * 1.45));
+        margin-top: calc(2.85rem + (var(--desk-w) - 0.6rem) * 0.625 - min(34rem, var(--room)));
       }
 
       .spot__pin {
@@ -1123,8 +1131,8 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
     }
 
     @media (max-width: 1023px) and (max-height: 700px) {
-      .spot__col {
-        --phone-h: min(34rem, calc(100svh - 17rem));
+      .spot__inner {
+        --room: calc(100svh - 17rem);
       }
 
       .spot__intro {
