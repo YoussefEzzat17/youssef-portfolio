@@ -707,7 +707,7 @@ app-skills {
 }
 
 /* While the logo intro plays, the navbar logo waits for the flying mark to land on it. */
-html.intro-running nav a[aria-label^='Youssef Ezzat'] {
+html.intro-running nav a[aria-label^='YE.'] {
   opacity: 0;
 }
 

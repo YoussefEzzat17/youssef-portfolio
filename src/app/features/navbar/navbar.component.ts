@@ -18,7 +18,7 @@ import { ThemeService, ColorTheme } from '../../core/services/theme.service';
     >
       <div class="container mx-auto px-6 flex items-center justify-between">
         <!-- Logo -->
-        <a href="#" aria-label="Youssef Ezzat, back to top" class="text-2xl font-display font-bold group rounded-md">
+        <a href="#" aria-label="YE. Youssef Ezzat, back to top" class="text-2xl font-display font-bold group rounded-md">
           <div class="flex items-center font-bold text-2xl">
             <span class="animate-y text-primary-600 relative z-10">Y</span>
             <span class="animate-e text-gray-900 dark:text-white ml-[-2px] e-lean ps-1">E</span>

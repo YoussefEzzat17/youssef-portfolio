@@ -125,7 +125,14 @@ interface Ring {
       transform: scale(1.18);
     }
 
+    /* Kept in the page for screen readers; clipped away until the icon is at the front. */
+    .orbit__name.is-quiet {
+      opacity: 0;
+      clip-path: inset(50%);
+    }
+
     .orbit__name {
+      transition: opacity 0.25s ease;
       font-size: 0.8125rem;
       font-weight: 500;
       line-height: 1.2;
@@ -408,7 +415,8 @@ export class SkillsComponent implements AfterViewInit, OnDestroy {
           el.style.transform = `translate3d(${(Math.sin(angle) * rx).toFixed(1)}px, ${(Math.cos(angle) * ry).toFixed(1)}px, 0) scale(${scale.toFixed(3)})`;
           el.style.opacity = (0.15 + 0.85 * depth ** 1.6).toFixed(3);
           el.style.zIndex = String(Math.round(depth * 100));
-          (el.lastElementChild as HTMLElement).style.opacity = Math.max(0, (depth - 0.55) * 2.2).toFixed(2);
+          // Names only on the icons at the front, and there at full strength (faded text fails contrast).
+          (el.lastElementChild as HTMLElement).classList.toggle('is-quiet', depth < 0.9);
         });
       }
     };

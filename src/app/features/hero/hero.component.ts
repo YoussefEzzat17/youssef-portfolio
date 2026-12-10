@@ -445,14 +445,20 @@ export class HeroComponent implements AfterViewInit, OnDestroy {
   }
 
   /**
-   * Loads the live Spline robot (about 2 MB with its engine) as soon as the page has
-   * loaded, in parallel with the logo intro. It fades in with the scene's own opening zoom
-   * (a close-up that eases back), and is the only robot on the page.
+   * Loads the live Spline robot (about 2 MB with its engine). It starts once the page has
+   * loaded, the logo intro has handed over and the browser is idle: before that the page's
+   * own first paint (and Lighthouse's LCP) would be sharing the network and the main thread
+   * with the engine. It fades in with the scene's own opening zoom (a close-up that eases
+   * back) and is the only robot on the page.
    */
   private async loadSpline() {
     if (document.readyState !== 'complete') {
       await new Promise((resolve) => window.addEventListener('load', resolve, { once: true }));
     }
+    await this.introFinished();
+    await new Promise<void>((resolve) =>
+      'requestIdleCallback' in window ? requestIdleCallback(() => resolve(), { timeout: 600 }) : setTimeout(resolve, 300),
+    );
     if (this.destroyed) return;
 
     try {
@@ -527,6 +533,21 @@ export class HeroComponent implements AfterViewInit, OnDestroy {
       cancelAnimationFrame(frame);
       window.removeEventListener('pointermove', forward);
     };
+  }
+
+  /** Resolves once the logo intro has handed over (immediately if it is not running). */
+  private introFinished(): Promise<void> {
+    const root = document.documentElement;
+    if (!root.classList.contains('intro-running')) return Promise.resolve();
+    return new Promise((resolve) => {
+      const observer = new MutationObserver(() => {
+        if (!root.classList.contains('intro-running')) {
+          observer.disconnect();
+          resolve();
+        }
+      });
+      observer.observe(root, { attributes: true, attributeFilter: ['class'] });
+    });
   }
 
   /**

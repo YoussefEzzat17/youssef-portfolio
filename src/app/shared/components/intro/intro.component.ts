@@ -1,7 +1,7 @@
 import { AfterViewInit, Component, ElementRef, NgZone, inject, signal, viewChild } from '@angular/core';
 
 /** Must match the selector the navbar logo can be found by. */
-const NAV_LOGO = 'nav a[aria-label^="Youssef Ezzat"] > div';
+const NAV_LOGO = 'nav a[aria-label^="YE."] > div';
 const EASE_OUT = 'cubic-bezier(0.16, 1, 0.3, 1)';
 const EASE_IN_OUT = 'cubic-bezier(0.76, 0, 0.24, 1)';
 

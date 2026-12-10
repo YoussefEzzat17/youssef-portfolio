@@ -35,3 +35,17 @@ Each phase lands as its own commit on this branch so any phase can be reverted a
 ## Assets
 
 - Angular Lab screenshots, phone (390 px wide) and desktop (1280 px wide), captured from https://angular-lab-omega.vercel.app/ and stored as WebP in `public/img/angular-lab/`.
+
+## Status (end of phase 5)
+
+What shipped differs from the first plan in a few places, on purpose:
+
+- Hero: a single Spline robot (no CSS robot, no poster behind it), full height on desktop, under the text on phones, with its own pinned scroll scene on both. A still image stands in only when the scene cannot run (reduced motion, Save-Data, slow connection, failed load). The scene is never `stop()`ed: that replays its opening zoom.
+- Projects: the pinned index and the Angular Lab spotlight run on phones too (`gsap.matchMedia`), with the heading, a line of explanation and a note per screen pinned beside the device.
+- Skills: three rings placed by script (not CSS 3D) that turn by themselves and sweep faster on scroll; reduced motion gets a plain list.
+- Experience: the classic zigzag timeline came back (the pinned-steps version was dropped), with a colour-filling line, stops that light up and cards that slide in from their own side.
+- Contact: chat bubbles; the section is not pinned because of the form and the phone keyboard.
+
+Lighthouse (local build, simulated throttling): desktop 98 / 100 / 100 / 100, mobile 91 / 100 / 100 / 100 (performance, accessibility, best practices, SEO). Mobile LCP is 3.5 s, mostly the logo intro; Spline starts only after the intro and an idle slot, because starting it earlier pushed mobile LCP to 15 s. Desktop CLS is 0.085, from the hero's pin spacer arriving after the motion stack loads.
+
+Not done: Safari and Firefox, and a real phone (only headless Chrome and the Chrome device toolbar were used); the Inter decision (kept); the Spline scene still lives on someone else's Spline account (see `SPLINE_SCENE` in `hero.component.ts`).
