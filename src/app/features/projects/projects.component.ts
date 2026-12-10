@@ -18,7 +18,7 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
       [ngClass]="showcase() ? '' : 'py-12 md:py-24 overflow-hidden flex flex-col items-center justify-center'"
     >
       @if (showcase()) {
-        <!-- Desktop: a pinned index of projects; scrolling moves the arrow and swaps the preview -->
+        <!-- A pinned index of projects; scrolling moves the arrow and swaps the preview -->
         <div #stage class="showcase">
           <div class="showcase__inner container mx-auto px-6">
             <h2 class="showcase__title font-display font-bold text-text-main">Featured Work</h2>
@@ -943,6 +943,134 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
       letter-spacing: 0.04em;
       color: var(--text-muted);
     }
+
+    /* ── Phones and tablets: the same scenes, stacked ── */
+    @media (max-width: 1023px) {
+      .showcase__inner {
+        justify-content: flex-start;
+        padding-top: 5.25rem;
+        padding-bottom: 1.25rem;
+      }
+
+      .showcase__title,
+      .spot__title {
+        font-size: clamp(2rem, 8vw, 3rem);
+      }
+
+      .showcase__title {
+        margin-bottom: 0.9rem;
+      }
+
+      .showcase__grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 1.1rem;
+      }
+
+      /* The preview leads, then the index; it shrinks on short screens so both fit. */
+      .showcase__preview {
+        order: -1;
+      }
+
+      .browser {
+        width: clamp(13rem, calc((100svh - 33rem) * 1.6), 100%);
+      }
+
+      .showcase__list {
+        gap: 0.1rem;
+        padding-left: 1.75rem;
+      }
+
+      .showcase__name {
+        font-size: 1.3125rem;
+      }
+
+      .showcase__arrow {
+        left: -1.75rem;
+        width: 1.25rem;
+        height: 1.25rem;
+        margin-top: -0.625rem;
+      }
+
+      /* The details run the full width, under the arrow, to leave room for the buttons. */
+      .showcase__info-inner {
+        margin-left: -1.75rem;
+        padding-inline: 0;
+      }
+
+      .showcase__desc {
+        display: -webkit-box;
+        margin: 0.2rem 0 0.6rem;
+        overflow: hidden;
+        font-size: 0.875rem;
+        line-height: 1.5;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 3;
+      }
+
+      /* One row of chips: the category and two tags. */
+      .showcase__tags {
+        flex-wrap: nowrap;
+        overflow: hidden;
+      }
+
+      .showcase__tag {
+        flex: none;
+        padding: 0.2rem 0.55rem;
+        font-size: 10px;
+      }
+
+      .showcase__tag:nth-child(n + 4) {
+        display: none;
+      }
+
+      .showcase__actions {
+        flex-wrap: nowrap;
+        gap: 0.4rem;
+        margin-top: 0.6rem;
+      }
+    }
+
+    @media (max-width: 1023px) and (max-height: 760px) {
+      .showcase__inner {
+        padding-top: 4.75rem;
+      }
+
+      .showcase__title {
+        margin-bottom: 0.6rem;
+      }
+
+      .showcase__grid {
+        gap: 0.8rem;
+      }
+
+      .showcase__name {
+        font-size: 1.125rem;
+      }
+
+      .showcase__desc {
+        -webkit-line-clamp: 2;
+      }
+    }
+
+    @media (max-width: 1023px) {
+      /* The copy scrolls by as ordinary text; only the device column pins. */
+      .spot {
+        min-height: 0;
+      }
+
+      .spot__inner {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 2rem;
+        min-height: 0;
+        padding-top: 4rem;
+        padding-bottom: 2rem;
+      }
+
+      .spot__col {
+        --phone-h: min(34rem, calc(100svh - 9rem));
+        min-height: calc(var(--phone-h) + 3.5rem);
+      }
+    }
   `,
 })
 export class ProjectsComponent implements AfterViewInit, OnDestroy {
@@ -958,8 +1086,8 @@ export class ProjectsComponent implements AfterViewInit, OnDestroy {
   isHoveringContainer = signal(false);
   selectedProject = signal<Project | null>(null);
 
-  /** Desktop with motion: a pinned, scroll-driven index instead of the carousel. */
-  readonly showcase = signal(typeof window !== 'undefined' && this.motion.isDesktop && !this.motion.prefersReducedMotion);
+  /** With motion allowed (on any screen): a pinned, scroll-driven index instead of the carousel. */
+  readonly showcase = signal(typeof window !== 'undefined' && !this.motion.prefersReducedMotion);
   readonly showcaseIndex = signal(0);
   readonly showcasePrev = signal(-1);
   private stage = viewChild<ElementRef<HTMLElement>>('stage');
@@ -1130,7 +1258,7 @@ export class ProjectsComponent implements AfterViewInit, OnDestroy {
     { base: 'img/angular-lab/phone-journey', name: 'Learning journey' },
     { base: 'img/angular-lab/phone-dashboard', name: 'Dashboard' },
     { base: 'img/angular-lab/phone-learn-signals', name: 'A lesson' },
-    { base: 'img/angular-lab/phone-exam', name: 'Final exam, with a certificate' },
+    { base: 'img/angular-lab/phone-exam', name: 'Final exam' },
   ];
   readonly labDesk = [
     { base: 'img/angular-lab/desktop-home', name: 'Home' },
@@ -1138,10 +1266,11 @@ export class ProjectsComponent implements AfterViewInit, OnDestroy {
     { base: 'img/angular-lab/desktop-dashboard', name: 'Dashboard' },
     { base: 'img/angular-lab/desktop-learn-signals', name: 'A lesson' },
     { base: 'img/angular-lab/desktop-workspace', name: 'Code workspace' },
-    { base: 'img/angular-lab/desktop-exam', name: 'Final exam, with a certificate' },
+    { base: 'img/angular-lab/desktop-exam', name: 'Final exam' },
+    { base: 'img/angular-lab/desktop-certificate', name: 'Certificate, with a QR code anyone can verify' },
   ];
 
-  /** The spotlight lists two headline features plus the certificate, which has no screenshot of its own. */
+  /** The spotlight lists two headline features plus the certificate. */
   readonly spotFeatures = [this.lab.features?.[0], this.lab.features?.[1], this.lab.features?.find((f) => /certificate/i.test(f))].filter(
     (feature): feature is string => !!feature,
   );
@@ -1194,20 +1323,26 @@ export class ProjectsComponent implements AfterViewInit, OnDestroy {
     const caption = this.spotCaption()?.nativeElement;
     if (!stage || !spot || !device || !col || !notch || !phoneStack || !deskStack || !caption) return;
 
-    const ctx = gsap.context(() => {
+    // The layout changes at 1024px; so does the scene, and matchMedia rebuilds it on resize.
+    const mm = gsap.matchMedia(this.host.nativeElement);
+    mm.add({ wide: '(min-width: 1024px)', narrow: '(max-width: 1023px)' }, (context) => {
+      const wide = !!context.conditions?.['wide'];
       const count = this.showcaseProjects.length;
       const trigger = ScrollTrigger.create({
         trigger: stage,
         start: 'top top',
-        end: `+=${count * 60}%`,
+        end: `+=${count * (wide ? 60 : 70)}%`,
         pin: true,
         onUpdate: (self) => this.setShowcase(Math.min(count - 1, Math.floor(self.progress * count))),
       });
       this.listTrigger = trigger;
 
       // ── Spotlight ──
+      // Wide: the whole section pins, copy beside the device. Narrow: the copy scrolls by
+      // normally and only the device pins, mid-screen. The room it has must match
+      // --phone-h in the styles.
       const rem = () => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-      const room = () => window.innerHeight - 13 * rem();
+      const room = () => window.innerHeight - (wide ? 13 : 9) * rem();
       const phoneH = () => Math.min(34 * rem(), room());
       const phoneW = () => phoneH() * 0.47;
       const deskW = () => Math.min(col.clientWidth, 42 * rem(), room() * 1.45);
@@ -1236,11 +1371,11 @@ export class ProjectsComponent implements AfterViewInit, OnDestroy {
         .timeline({
           defaults: { ease: 'none' },
           scrollTrigger: {
-            trigger: spot,
-            start: 'top top',
-            end: '+=260%',
+            trigger: wide ? spot : col,
+            start: wide ? 'top top' : 'center center',
+            end: wide ? '+=300%' : '+=260%',
             scrub: 0.5,
-            pin: true,
+            pin: wide ? true : col,
             invalidateOnRefresh: true,
             onUpdate: (self) => update(self.progress),
           },
@@ -1256,9 +1391,9 @@ export class ProjectsComponent implements AfterViewInit, OnDestroy {
         .fromTo(notch, { opacity: 1 }, { opacity: 0, duration: 0.08 }, 0.4)
         .fromTo(phoneStack, { opacity: 1 }, { opacity: 0, duration: 0.1 }, 0.42)
         .fromTo(deskStack, { opacity: 0 }, { opacity: 1, duration: 0.1 }, 0.52);
-    }, this.host.nativeElement);
+    });
 
-    this.revertScenes = () => ctx.revert();
+    this.revertScenes = () => mm.revert();
   }
 
   ngOnDestroy() {

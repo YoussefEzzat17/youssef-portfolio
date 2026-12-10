@@ -2,20 +2,6 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Where the hero robot is looking (-1..1). Registered so they can be animated
-   smoothly, e.g. the look-around loop on touch screens. */
-@property --gx {
-  syntax: '<number>';
-  inherits: true;
-  initial-value: 0;
-}
-
-@property --gy {
-  syntax: '<number>';
-  inherits: true;
-  initial-value: 0;
-}
-
 /* Self-hosted variable fonts (Latin subset), preloaded from index.html. */
 @font-face {
   font-family: 'Inter Variable';
