@@ -4,6 +4,8 @@ import { MotionService } from '../../core/services/motion.service';
 interface Skill {
   name: string;
   icon: string;
+  /** The icon is black: it is inverted on the dark theme, where it would vanish. */
+  mono?: boolean;
 }
 
 interface Ring {
@@ -45,7 +47,7 @@ interface Ring {
               <ul #track class="orbit__track" [class.is-orbit]="ring3d" [attr.aria-label]="ring.label">
                 @for (skill of ring.skills; track skill.name) {
                   <li #item class="orbit__item">
-                    <img [src]="skill.icon" alt="" width="56" height="56" loading="lazy" decoding="async" />
+                    <img [src]="skill.icon" [class.is-mono]="skill.mono" alt="" width="56" height="56" loading="lazy" decoding="async" />
                     <span class="orbit__name">{{ skill.name }}</span>
                   </li>
                 }
@@ -113,6 +115,10 @@ interface Ring {
       width: 3.25rem;
       height: 3.25rem;
       transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    :host-context(html.dark) .orbit__item img.is-mono {
+      filter: invert(1);
     }
 
     .orbit__item:hover img {
@@ -240,6 +246,7 @@ export class SkillsComponent implements AfterViewInit, OnDestroy {
     {
       name: 'Express',
       icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/express/express-original.svg',
+      mono: true,
     },
     {
       name: 'Java',
@@ -268,6 +275,7 @@ export class SkillsComponent implements AfterViewInit, OnDestroy {
     {
       name: 'GitHub',
       icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/github/github-original.svg',
+      mono: true,
     },
     {
       name: 'Figma',
@@ -303,6 +311,7 @@ export class SkillsComponent implements AfterViewInit, OnDestroy {
     {
       name: 'Framer Motion',
       icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/framermotion/framermotion-original.svg',
+      mono: true,
     },
     {
       name: 'Postman',
