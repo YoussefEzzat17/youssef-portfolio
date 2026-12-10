@@ -117,7 +117,7 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
                 <ng-container [ngTemplateOutlet]="iphone" [ngTemplateOutletContext]="{ side: 'left', src: labPhone[1].base }" />
               </div>
               <div #sideRight class="sphone sphone--right" aria-hidden="true">
-                <ng-container [ngTemplateOutlet]="iphone" [ngTemplateOutletContext]="{ side: 'right', src: labPhone[2].base }" />
+                <ng-container [ngTemplateOutlet]="iphone" [ngTemplateOutletContext]="{ side: 'right', src: 'img/angular-lab/phone-workspace' }" />
               </div>
               <div #device class="device" aria-hidden="true">
                 <span #notch class="device__notch"></span>
@@ -589,7 +589,7 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
             <span class="sphone__glare"></span>
           </div>
           <div class="sphone__face sphone__back">
-            <span class="sphone__panel"></span>
+            <span class="sphone__sheen"></span>
             <span class="sphone__plateau">
               <i class="lens lens--1"></i><i class="lens lens--2"></i><i class="lens lens--3"></i>
               <i class="flash"></i><i class="lidar"></i>
@@ -922,10 +922,10 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
       width: calc(var(--phone-h) * 0.47);
       height: var(--phone-h);
       padding: var(--bezel);
-      border: 2px solid #c9ccd4;
+      border: 2px solid #4f535c;
       border-radius: var(--radius);
       background: #05070a;
-      box-shadow: 0 40px 80px -40px rgb(2 6 23 / 0.7), inset 0 0 0 1px rgb(255 255 255 / 0.08);
+      box-shadow: 0 40px 80px -40px rgb(2 6 23 / 0.7), inset 0 0 0 1px rgb(255 255 255 / 0.06);
     }
 
     .device__notch {
@@ -1008,7 +1008,7 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
     /* Front: thin black bezel inside a silver rim, the screen, a dynamic island and a glare */
     .sphone__front {
       padding: calc(var(--w) * 0.025);
-      border: calc(var(--w) * 0.012) solid #d4d7de;
+      border: calc(var(--w) * 0.012) solid #4a4d55;
       background: #040506;
       transform: translateZ(calc(var(--depth) / 2));
     }
@@ -1041,17 +1041,17 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
 
     /* Back: frosted glass in a silver rim, with the camera plateau raised at the top left */
     .sphone__back {
-      border: calc(var(--w) * 0.014) solid #d9dce2;
-      background: linear-gradient(160deg, #e4e6eb, #cfd2d9);
+      border: calc(var(--w) * 0.014) solid #3d4047;
+      background: linear-gradient(160deg, #23262d, #0f1115);
       transform: rotateY(180deg) translateZ(calc(var(--depth) / 2));
     }
 
-    .sphone__panel {
+    /* A soft diagonal sheen across the glass, the way a dark back catches the light */
+    .sphone__sheen {
       position: absolute;
-      inset: 31% 6% 4% 6%;
-      border-radius: calc(var(--r) * 0.8);
-      background: linear-gradient(170deg, #f1f1f3, #e3e4e8);
-      box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.6);
+      inset: 0;
+      background: linear-gradient(118deg, transparent 30%, rgb(255 255 255 / 0.07) 46%, transparent 62%);
+      pointer-events: none;
     }
 
     .sphone__plateau {
@@ -1061,8 +1061,8 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
       width: 66%;
       height: 26%;
       border-radius: calc(var(--r) * 0.7);
-      background: linear-gradient(150deg, #bfc1c7, #a4a7ae);
-      box-shadow: 0 4px 10px rgb(0 0 0 / 0.25), inset 0 0 0 1px rgb(255 255 255 / 0.35);
+      background: linear-gradient(150deg, #30343c, #1a1d23);
+      box-shadow: 0 5px 12px rgb(0 0 0 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.2), inset 0 0 0 1px rgb(255 255 255 / 0.08);
     }
 
     .lens,
@@ -1075,8 +1075,14 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
     .lens {
       width: 38%;
       aspect-ratio: 1;
-      background: radial-gradient(circle at 34% 30%, #384153 0 8%, #07090d 55%);
-      box-shadow: 0 0 0 calc(var(--w) * 0.018) #d3d6dd, 0 0 0 calc(var(--w) * 0.03) #8f939c, 0 2px 6px rgb(0 0 0 / 0.5);
+      background:
+        radial-gradient(circle at 32% 28%, #5a5fa8 0 5%, transparent 14%),
+        radial-gradient(circle at 50% 50%, #0b0d14 0 38%, #1d2030 48%, #05070a 70%);
+      box-shadow:
+        0 0 0 calc(var(--w) * 0.016) #6c7079,
+        0 0 0 calc(var(--w) * 0.03) #2a2d33,
+        0 0 0 calc(var(--w) * 0.036) #50545c,
+        0 3px 8px rgb(0 0 0 / 0.6);
     }
 
     .lens--1 {
@@ -1099,8 +1105,8 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
       right: 9%;
       width: 13%;
       aspect-ratio: 1;
-      background: radial-gradient(circle, #fff7d8, #e8e0c0 70%);
-      box-shadow: 0 0 0 2px #cfd2d9;
+      background: radial-gradient(circle, #fff3cf, #d9c98f 70%);
+      box-shadow: 0 0 0 2px #5b5f68;
     }
 
     .lidar {
@@ -1109,7 +1115,7 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
       width: 15%;
       aspect-ratio: 1;
       background: #05070a;
-      box-shadow: 0 0 0 2px #d3d6dd;
+      box-shadow: 0 0 0 2px #50545c;
     }
 
     /* The three buttons stand off the edge, at mid depth. Seen from the back the edge is on the
@@ -1118,7 +1124,7 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
       position: absolute;
       width: calc(var(--depth) * 0.45);
       border-radius: 2px;
-      background: linear-gradient(to bottom, #e9ebef, #b8bbc3);
+      background: linear-gradient(to bottom, #6c707a, #34373e);
       left: 0;
       transform-origin: left center;
     }
@@ -1583,8 +1589,8 @@ export class ProjectsComponent implements AfterViewInit, OnDestroy {
   ];
   readonly lab: Project = this.showcaseProjects[0];
 
-  /** The rim of the side phones: 13 rounded slices, brightest in the middle so the edge reads as rounded. */
-  readonly slabs = Array.from({ length: 13 }, (_, i) => ({ z: i - 6, l: Math.round(84 - 26 * (Math.abs(i - 6) / 6) ** 2) }));
+  /** The rim of the side phones: 13 rounded slices, a little lighter in the middle so the edge reads as rounded. */
+  readonly slabs = Array.from({ length: 13 }, (_, i) => ({ z: i - 6, l: Math.round(36 - 22 * (Math.abs(i - 6) / 6) ** 2) }));
 
   /** Angular Lab pages shown on the phone, then on the desktop window. Names are the app's own pages. */
   readonly labPhone = [
