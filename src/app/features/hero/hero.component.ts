@@ -25,7 +25,7 @@ function isPhone(): boolean {
 
 /**
  * Spline is about 2 MB, so it stays off when the visitor asks for less motion or data
- * (reduced motion, Save-Data, a slow connection, very little memory), when the previous
+ * (reduced motion, Save-Data, a 2g connection, very little memory), when the previous
  * try in this tab never finished (the browser killed the page: see SPLINE_GUARD), and on
  * phones if SPLINE_ON_PHONES is off. They get the poster image of the same robot instead,
  * so the hero looks the same either way.
@@ -39,7 +39,9 @@ function canUseSpline(): boolean {
     // Storage can be blocked: carry on without the guard.
   }
   const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean; effectiveType?: string } };
-  if (nav.connection?.saveData || /(^|slow-)(2g|3g)$/.test(nav.connection?.effectiveType ?? '')) return false;
+  // effectiveType is only an estimate: Chrome reports "3g" on ordinary desktop connections, so only
+  // an explicit Save-Data request or a real 2g link turns the live robot off.
+  if (nav.connection?.saveData || /(^|slow-)2g$/.test(nav.connection?.effectiveType ?? '')) return false;
   return (nav.deviceMemory ?? 4) >= 2;
 }
 
