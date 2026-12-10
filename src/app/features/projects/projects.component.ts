@@ -95,7 +95,7 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
               <h3 class="spot__title font-display font-bold text-text-main">From phone to desktop.</h3>
               <p class="spot__lede text-text-muted">{{ lab.description }}</p>
               <ul class="spot__features">
-                @for (feature of lab.features?.slice(0, 3); track feature) {
+                @for (feature of spotFeatures; track feature) {
                   <li>{{ feature }}</li>
                 }
               </ul>
@@ -1064,6 +1064,7 @@ export class ProjectsComponent implements AfterViewInit, OnDestroy {
         'Spring Boot + PostgreSQL API with CSRF protection, rate limiting and conflict-safe saves',
         'Dashboard with streaks, XP, levels and badges, a journey map and an activity history',
         'English and Arabic, light and dark themes, and a Cmd/Ctrl+K command palette',
+        'A 50-question final exam: pass it and you get a certificate, with its own page and PDF, that anyone can check',
       ],
     },
     {
@@ -1129,6 +1130,7 @@ export class ProjectsComponent implements AfterViewInit, OnDestroy {
     { base: 'img/angular-lab/phone-journey', name: 'Learning journey' },
     { base: 'img/angular-lab/phone-dashboard', name: 'Dashboard' },
     { base: 'img/angular-lab/phone-learn-signals', name: 'A lesson' },
+    { base: 'img/angular-lab/phone-exam', name: 'Final exam, with a certificate' },
   ];
   readonly labDesk = [
     { base: 'img/angular-lab/desktop-home', name: 'Home' },
@@ -1136,7 +1138,13 @@ export class ProjectsComponent implements AfterViewInit, OnDestroy {
     { base: 'img/angular-lab/desktop-dashboard', name: 'Dashboard' },
     { base: 'img/angular-lab/desktop-learn-signals', name: 'A lesson' },
     { base: 'img/angular-lab/desktop-workspace', name: 'Code workspace' },
+    { base: 'img/angular-lab/desktop-exam', name: 'Final exam, with a certificate' },
   ];
+
+  /** The spotlight lists two headline features plus the certificate, which has no screenshot of its own. */
+  readonly spotFeatures = [this.lab.features?.[0], this.lab.features?.[1], this.lab.features?.find((f) => /certificate/i.test(f))].filter(
+    (feature): feature is string => !!feature,
+  );
 
   ngAfterViewInit() {
     if (!this.showcase()) return;

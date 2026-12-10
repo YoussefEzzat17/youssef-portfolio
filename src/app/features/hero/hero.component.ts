@@ -191,8 +191,7 @@ interface SplineApp {
     /* ── Robot ── */
     .robot-stage {
       position: relative;
-      /* Never taller than what fits between the navbar and the scroll cue */
-      width: min(100%, 32rem, calc(100svh - 17rem));
+      width: min(100%, 24rem);
       aspect-ratio: 1;
       margin-inline: auto;
       container-type: inline-size;
@@ -258,31 +257,35 @@ interface SplineApp {
         grid-column: 2;
         grid-row: 1;
         justify-self: center;
-        align-self: center;
+        align-self: end;
         position: relative;
         z-index: 1;
-        /* The canvas draws past its box (mask-free), so size the box by height too:
-           otherwise it stretches the hero taller than the screen and pushes the cue out. */
-        width: min(125%, 42rem, calc((100svh - 14rem) * 0.97));
+        /* The scene crops the robot's legs at its own bottom edge, so that edge must be
+           the bottom of the screen: the robot stands on it and takes the whole height.
+           The box is the hero's content height plus its bottom padding (5rem), and no
+           taller, or the hero would outgrow the screen and push the scroll cue out. */
+        margin-bottom: -5rem;
+        width: min(calc((100svh - 7.1rem) * 0.97), 56vw);
         aspect-ratio: 0.97;
-        margin-top: 2rem;
+        transform-origin: 50% 100%;
       }
-    }
 
-    /* On desktop the Spline robot is on its way: keep the CSS one out of sight so
-       it never flashes up first. It only appears if Spline fails or is too slow. */
-    .robot-stage.awaiting-spline .robot-half,
-    .robot-stage.is-spline .robot-half {
-      opacity: 0;
-      visibility: hidden;
-      transition:
-        opacity 0.6s ease,
-        visibility 0s 0.6s;
-    }
+      /* On desktop the Spline robot is on its way: keep the CSS one out of sight so
+         it never flashes up first. It only appears if Spline fails or is too slow.
+         Scoped to the widths where the Spline canvas is shown: below this the CSS
+         robot must always show, even if the window was resized after load. */
+      .robot-stage.awaiting-spline .robot-half,
+      .robot-stage.is-spline .robot-half {
+        opacity: 0;
+        visibility: hidden;
+        transition:
+          opacity 0.6s ease,
+          visibility 0s 0.6s;
+      }
 
-    /* The Spline robot stands taller than the stage and would cover the hint. */
-    .robot-stage.is-spline + .robot-hint {
-      visibility: hidden;
+      .robot-stage.is-spline + .robot-hint {
+        visibility: hidden;
+      }
     }
 
     .robot-hint {
@@ -399,16 +402,22 @@ interface SplineApp {
       }
     }
 
-    @media (min-width: 1024px) {
+    /* Copy left, robot right: desktops, and landscape tablets or short windows too,
+       where a stacked layout would push the robot below the fold. */
+    @media (min-width: 1024px), (min-width: 700px) and (orientation: landscape) {
       .hero-grid {
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-        gap: 4rem;
+        gap: clamp(2rem, 4vw, 4rem);
       }
 
-      /* Copy left; the CSS robot and the Spline canvas share the right-hand cell. */
+      /* The CSS robot and the Spline canvas share the right-hand cell. */
       .hero-visual {
         grid-column: 2;
         grid-row: 1;
+      }
+
+      .robot-stage {
+        width: min(100%, 32rem, calc(100svh - 15rem));
       }
     }
 
@@ -416,9 +425,34 @@ interface SplineApp {
       .hero-cue {
         display: none;
       }
+    }
+
+    /* Portrait tablets and phones: the robot sits under the text, so keep the text
+       compact enough that the robot starts well inside the first screen. */
+    @media (max-width: 1023px) and (orientation: portrait), (max-width: 699px) {
+      .hero-grid {
+        padding-top: 6rem;
+        gap: 1.5rem;
+      }
 
       .robot-stage {
-        width: min(100%, 22rem);
+        width: min(100%, 26rem);
+      }
+    }
+
+    @media (max-width: 639px) {
+      .hero-role {
+        font-size: 1.375rem;
+        margin-bottom: 0.75rem;
+      }
+
+      .hero-lede {
+        font-size: 1rem;
+        margin-bottom: 1.5rem;
+      }
+
+      .hero-name {
+        margin-bottom: 1rem;
       }
     }
   `,
@@ -582,9 +616,20 @@ export class HeroComponent implements AfterViewInit, OnDestroy {
 
     const observer = new IntersectionObserver(([entry]) => (entry.isIntersecting ? this.spline?.play() : this.spline?.stop()));
     observer.observe(this.rig().nativeElement);
+
+    // Spline freezes the whole tab if its canvas is hidden (display: none, which is what
+    // narrow widths do to it) while it is still rendering. The observer above reacts a
+    // frame too late, so stop the scene the moment the width drops below the desktop
+    // layout, and start it again when the width comes back (the observer watches the
+    // CSS stage, which stays on screen throughout, so it would not fire).
+    const desktop = window.matchMedia('(min-width: 1024px)');
+    const onWidth = () => (desktop.matches ? this.spline?.play() : this.spline?.stop());
+    desktop.addEventListener('change', onWidth);
+
     this.stopSplineWatch = () => {
       observer.disconnect();
       window.removeEventListener('pointermove', forward);
+      desktop.removeEventListener('change', onWidth);
     };
   }
 
