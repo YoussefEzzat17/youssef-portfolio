@@ -31,7 +31,7 @@ interface Ring {
         <div class="container mx-auto px-6 relative z-10">
           <div class="text-center">
             <h2 class="skills__title font-display font-bold text-text-main">
-              My Skills <span class="text-text-muted">&amp; Technologies</span>
+              My Skills <span class="text-primary-600 dark:text-primary-400">&amp; Technologies</span>
             </h2>
             <p class="skills__lede text-text-muted">
               Explore the technologies and tools I use to build scalable, modern, and high-performance
