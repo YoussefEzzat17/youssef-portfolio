@@ -28,10 +28,15 @@ function canUseSpline(): boolean {
  */
 const SPLINE_RUNTIME = '/vendor/spline/runtime.js';
 
+/**
+ * The scene opens with a slow zoom from a close-up to the resting pose, and plays it
+ * again after every stop() and play(). The poster shows the resting pose, so the live
+ * canvas stays hidden until the zoom is over and takes over from it unseen.
+ */
+const SPLINE_SETTLE_MS = 4500;
+
 interface SplineApp {
   load(url: string): Promise<void>;
-  play(): void;
-  stop(): void;
   dispose(): void;
 }
 
@@ -192,6 +197,7 @@ interface SplineApp {
        push the scroll cue out. */
     .robot-spline {
       --gap: 0%;
+      --fade: 0%;
       position: relative;
       z-index: 1;
       justify-self: center;
@@ -201,21 +207,28 @@ interface SplineApp {
       margin-bottom: -5rem;
       transform-origin: 50% 100%;
       pointer-events: none;
-      /* The mask opens a gap down the middle on scroll: the robot splits open. */
-      -webkit-mask-image: linear-gradient(
-        to right,
-        #000 calc(50% - var(--gap)),
-        transparent calc(50% - var(--gap)),
-        transparent calc(50% + var(--gap)),
-        #000 calc(50% + var(--gap))
-      );
-      mask-image: linear-gradient(
-        to right,
-        #000 calc(50% - var(--gap)),
-        transparent calc(50% - var(--gap)),
-        transparent calc(50% + var(--gap)),
-        #000 calc(50% + var(--gap))
-      );
+      /* The mask opens a gap down the middle on scroll (the robot splits open) and, as the
+         robot rises off the bottom edge, fades the scene's cut-off legs. */
+      -webkit-mask-image:
+        linear-gradient(
+          to right,
+          #000 calc(50% - var(--gap)),
+          transparent calc(50% - var(--gap)),
+          transparent calc(50% + var(--gap)),
+          #000 calc(50% + var(--gap))
+        ),
+        linear-gradient(to bottom, #000 calc(100% - var(--fade)), transparent);
+      -webkit-mask-composite: source-in;
+      mask-image:
+        linear-gradient(
+          to right,
+          #000 calc(50% - var(--gap)),
+          transparent calc(50% - var(--gap)),
+          transparent calc(50% + var(--gap)),
+          #000 calc(50% + var(--gap))
+        ),
+        linear-gradient(to bottom, #000 calc(100% - var(--fade)), transparent);
+      mask-composite: intersect;
     }
 
     .robot-poster {
@@ -230,7 +243,7 @@ interface SplineApp {
     /* Once the live scene is up the poster is only a layer underneath; drop it after the fade. */
     .robot-poster.is-covered {
       opacity: 0;
-      transition: opacity 0s 1s;
+      transition: opacity 0.4s ease 0.15s;
     }
 
     /* The scene tracks the pointer from the whole window, so neither the canvas nor its
@@ -243,7 +256,7 @@ interface SplineApp {
       height: 100%;
       pointer-events: none;
       opacity: 0;
-      transition: opacity 0.9s ease;
+      transition: opacity 0.4s ease;
     }
 
     .robot-spline canvas.is-ready {
@@ -425,8 +438,7 @@ export class HeroComponent implements AfterViewInit, OnDestroy {
 
   /**
    * Swaps the poster for the live Spline robot (about 2 MB with its engine), only after
-   * the intro has finished and the page is idle. It renders only while on screen.
-   * If the scene never loads the poster simply stays, so the hero is never empty.
+   * the intro has finished and the page is idle. If the scene never loads the poster simply stays, so the hero is never empty.
    */
   private async loadSpline() {
     await this.introFinished();
@@ -450,6 +462,8 @@ export class HeroComponent implements AfterViewInit, OnDestroy {
       return;
     }
 
+    await new Promise((resolve) => setTimeout(resolve, SPLINE_SETTLE_MS));
+    if (this.destroyed) return;
     this.ngZone.run(() => this.splineReady.set(true));
 
     // The scene follows pointer moves made on its canvas, but the canvas ignores the
@@ -476,13 +490,11 @@ export class HeroComponent implements AfterViewInit, OnDestroy {
     };
     window.addEventListener('pointermove', forward, { passive: true });
 
+    // The scene is never stopped (that replays its opening zoom); in auto render mode it
+    // only draws when something changes. The observer just pauses the look-around.
     const wrap = this.splineWrap().nativeElement;
     let onScreen = true;
-    const observer = new IntersectionObserver(([entry]) => {
-      onScreen = entry.isIntersecting;
-      if (onScreen) this.spline?.play();
-      else this.spline?.stop();
-    });
+    const observer = new IntersectionObserver(([entry]) => (onScreen = entry.isIntersecting));
     observer.observe(wrap);
 
     // A touch screen has no cursor to follow, so the robot looks around on its own: a
@@ -528,7 +540,7 @@ export class HeroComponent implements AfterViewInit, OnDestroy {
 
   /**
    * Desktop scroll scene, pinned for 110% of a screen: the copy slides off, the robot
-   * moves to the centre and grows a little, then splits down the middle (a gap opens
+   * moves to the centre, rises clear of the bottom edge and grows a little, then splits down the middle (a gap opens
    * in its mask) to reveal the line behind it, which stays until About scrolls in.
    */
   private buildScene(gsap: typeof import('gsap').gsap) {
@@ -556,7 +568,12 @@ export class HeroComponent implements AfterViewInit, OnDestroy {
       timeline
         .fromTo(this.copy().nativeElement, { x: 0, y: 0, opacity: 1 }, { x: -90, opacity: 0, duration: 0.3 }, 0)
         .fromTo(this.cue().nativeElement, { opacity: 1 }, { opacity: 0, duration: 0.15 }, 0)
-        .fromTo(robot, { x: 0, y: 0, scale: 1 }, { x: toCentre, scale: 1.1, duration: 0.4, ease: 'power2.inOut' }, 0)
+        .fromTo(
+          robot,
+          { x: 0, y: 0, scale: 1, '--fade': '0%' },
+          { x: toCentre, y: () => -window.innerHeight * 0.12, scale: 1.1, '--fade': '22%', duration: 0.4, ease: 'power2.inOut' },
+          0,
+        )
         .fromTo(robot, { '--gap': '0%' }, { '--gap': '55%', duration: 0.5, ease: 'power2.in' }, 0.45)
         .fromTo(this.reveal().nativeElement, { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.3 }, 0.6);
     }, this.hero().nativeElement);
