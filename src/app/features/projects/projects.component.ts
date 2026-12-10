@@ -111,6 +111,32 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
                 <h3 class="spot__title spot__title--pin font-display font-bold text-text-main">From phone to desktop.</h3>
                 <p class="spot__intro text-text-muted">One Angular app for every screen. Keep scrolling: the phone grows into a desktop.</p>
               </div>
+              <div class="spot__stage">
+              <!-- Wide screens open with three phones; the outer two swing away as you scroll -->
+              <div #sideLeft class="sphone sphone--left" aria-hidden="true">
+                <div class="sphone__persp">
+                  <div class="sphone__body">
+                    <div class="sphone__face sphone__front">
+                      <img [src]="labPhone[1].base + '-390.webp'" alt="" width="390" height="844" loading="lazy" decoding="async" />
+                    </div>
+                    <div class="sphone__face sphone__back">
+                      <span class="sphone__cam"><i></i><i></i><i></i></span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div #sideRight class="sphone sphone--right" aria-hidden="true">
+                <div class="sphone__persp">
+                  <div class="sphone__body">
+                    <div class="sphone__face sphone__front">
+                      <img [src]="labPhone[2].base + '-390.webp'" alt="" width="390" height="844" loading="lazy" decoding="async" />
+                    </div>
+                    <div class="sphone__face sphone__back">
+                      <span class="sphone__cam"><i></i><i></i><i></i></span>
+                    </div>
+                  </div>
+                </div>
+              </div>
               <div #device class="device" aria-hidden="true">
                 <span #notch class="device__notch"></span>
                 <div class="device__chrome">
@@ -150,6 +176,7 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
                     }
                   </div>
                 </div>
+              </div>
               </div>
               <p class="spot__caption">
                 <strong #spotCaption>{{ labPhone[0].name }}</strong>
@@ -925,6 +952,117 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
       inset: 0;
     }
 
+    .spot__stage {
+      display: flex;
+      justify-content: center;
+      width: 100%;
+    }
+
+    /* The two phones beside the middle one (wide screens only; see the media query below). */
+    .sphone {
+      display: none;
+    }
+
+    .sphone__persp {
+      width: 100%;
+      height: 100%;
+      perspective: 900px;
+    }
+
+    .sphone__body {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+    }
+
+    .sphone__face {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      border-radius: 2.4rem;
+      backface-visibility: hidden;
+    }
+
+    .sphone__front {
+      padding: 0.7rem;
+      border: 1px solid rgb(255 255 255 / 0.1);
+      background: #0b0d12;
+    }
+
+    .sphone__front img {
+      width: 100%;
+      height: 100%;
+      border-radius: 1.7rem;
+      object-fit: cover;
+      object-position: top;
+    }
+
+    .sphone__back {
+      transform: rotateY(180deg);
+      background: linear-gradient(160deg, #e6e8ee, #b9bdc8);
+    }
+
+    .sphone__cam {
+      position: absolute;
+      top: 4%;
+      left: 7%;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12%;
+      width: 46%;
+      aspect-ratio: 1;
+      padding: 9%;
+      border-radius: 1.1rem;
+      background: #c9ccd5;
+      box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.5), 0 2px 8px rgb(0 0 0 / 0.2);
+    }
+
+    .sphone__cam i {
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #2a2f3b, #07090d 70%);
+      box-shadow: 0 0 0 3px #9ea3af;
+    }
+
+    .sphone__cam i:last-child {
+      grid-column: 1;
+    }
+
+    @media (min-width: 1024px) {
+      /* The stage keeps the phone's height while the middle device shrinks into a desktop
+         window, so the window stays centred and the caption does not jump. */
+      .spot__stage {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        min-height: var(--phone-h);
+      }
+
+      .sphone {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        z-index: 1;
+        display: block;
+        width: calc(var(--phone-h) * 0.47);
+        height: var(--phone-h);
+        margin: calc(var(--phone-h) * -0.5) 0 0 calc(var(--phone-h) * -0.235);
+        pointer-events: none;
+      }
+
+      .device {
+        z-index: 2;
+      }
+
+      /* The copy stays readable while a phone sweeps behind it. */
+      .spot__copy {
+        position: relative;
+        z-index: 3;
+      }
+    }
+
     .stack--desk {
       opacity: 0;
     }
@@ -1167,6 +1305,8 @@ export class ProjectsComponent implements AfterViewInit, OnDestroy {
   private deskStack = viewChild<ElementRef<HTMLElement>>('deskStack');
   private spotCaption = viewChild<ElementRef<HTMLElement>>('spotCaption');
   private spotNote = viewChild<ElementRef<HTMLElement>>('spotNote');
+  private sideLeft = viewChild<ElementRef<HTMLElement>>('sideLeft');
+  private sideRight = viewChild<ElementRef<HTMLElement>>('sideRight');
   private listTrigger?: { start: number; end: number };
   private revertScenes?: () => void;
 
@@ -1391,7 +1531,9 @@ export class ProjectsComponent implements AfterViewInit, OnDestroy {
     const deskStack = this.deskStack()?.nativeElement;
     const caption = this.spotCaption()?.nativeElement;
     const note = this.spotNote()?.nativeElement;
-    if (!stage || !spot || !device || !col || !notch || !phoneStack || !deskStack || !caption || !note) return;
+    const sideLeft = this.sideLeft()?.nativeElement;
+    const sideRight = this.sideRight()?.nativeElement;
+    if (!stage || !spot || !device || !col || !notch || !phoneStack || !deskStack || !caption || !note || !sideLeft || !sideRight) return;
 
     // The layout changes at 1024px; so does the scene, and matchMedia rebuilds it on resize.
     const mm = gsap.matchMedia(this.host.nativeElement);
@@ -1430,7 +1572,8 @@ export class ProjectsComponent implements AfterViewInit, OnDestroy {
       };
       const labels = { phone: this.labPhone, desk: this.labDesk };
       const update = (p: number) => {
-        phoneOn = show(phones, phoneOn, Math.min(phones.length - 1, Math.floor((p / 0.4) * phones.length)));
+        const lead = wide ? 0.12 : 0;
+        phoneOn = show(phones, phoneOn, Math.min(phones.length - 1, Math.max(0, Math.floor(((p - lead) / (0.4 - lead)) * phones.length))));
         const d = p < 0.62 ? 0 : Math.min(desks.length - 1, Math.floor(((p - 0.62) / 0.38) * desks.length));
         deskOn = show(desks, deskOn, d);
         const now = p < 0.5 ? labels.phone[phoneOn] : labels.desk[deskOn];
@@ -1440,8 +1583,7 @@ export class ProjectsComponent implements AfterViewInit, OnDestroy {
         }
       };
 
-      gsap
-        .timeline({
+      const timeline = gsap.timeline({
           defaults: { ease: 'none' },
           scrollTrigger: {
             trigger: wide ? spot : col,
@@ -1452,7 +1594,8 @@ export class ProjectsComponent implements AfterViewInit, OnDestroy {
             invalidateOnRefresh: true,
             onUpdate: (self) => update(self.progress),
           },
-        })
+        });
+      timeline
         // A placeholder so the timeline spans exactly 0..1 of the scroll
         .to({}, { duration: 1 }, 0)
         .fromTo(
@@ -1464,6 +1607,19 @@ export class ProjectsComponent implements AfterViewInit, OnDestroy {
         .fromTo(notch, { opacity: 1 }, { opacity: 0, duration: 0.08 }, 0.4)
         .fromTo(phoneStack, { opacity: 1 }, { opacity: 0, duration: 0.1 }, 0.42)
         .fromTo(deskStack, { opacity: 0 }, { opacity: 1, duration: 0.1 }, 0.52);
+
+      // The opening: the outer two phones turn further, drift apart and blur away,
+      // leaving the middle one to carry on. Wide only; narrow screens have no room for three.
+      if (wide) {
+        const gap = () => phoneW() * 1.1;
+        const away = () => window.innerWidth * 0.5;
+        const body = (el: HTMLElement) => el.querySelector<HTMLElement>('.sphone__body');
+        timeline
+          .fromTo(sideLeft, { x: () => -gap(), rotation: -6, scale: 0.86, opacity: 1, filter: 'blur(0px)' }, { x: () => -gap() - away(), rotation: -16, scale: 0.8, opacity: 0, filter: 'blur(16px)', duration: 0.13, ease: 'power2.in' }, 0)
+          .fromTo(sideRight, { x: () => gap(), rotation: 5, scale: 0.86, opacity: 1, filter: 'blur(0px)' }, { x: () => gap() + away(), rotation: 14, scale: 0.8, opacity: 0, filter: 'blur(16px)', duration: 0.13, ease: 'power2.in' }, 0)
+          .fromTo(body(sideLeft), { rotateY: 152 }, { rotateY: 232, duration: 0.13, ease: 'power2.in' }, 0)
+          .fromTo(body(sideRight), { rotateY: -52 }, { rotateY: -128, duration: 0.13, ease: 'power2.in' }, 0);
+      }
     });
 
     this.revertScenes = () => mm.revert();
