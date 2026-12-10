@@ -636,6 +636,14 @@ export class HeroComponent implements AfterViewInit, OnDestroy {
         // bottom edge) starts partly below the fold. Lift it until that edge is the bottom of the
         // screen. Its cut-off legs stay out of sight there, with no mask needed to hide them.
         const lift = () => -Math.max(0, hero.offsetHeight - window.innerHeight);
+        // Narrow: once the pin lets go, the hero's empty lower half would still scroll past before
+        // About arrives. Pull About up by that blank tail, measured from the line behind the robot
+        // (centred at 50svh), so the line leaves the screen and About follows right behind it.
+        const reveal = this.reveal().nativeElement;
+        if (!wide) {
+          const tail = hero.offsetHeight - (window.innerHeight * 0.5 + reveal.offsetHeight / 2);
+          hero.style.marginBottom = `-${Math.max(0, Math.round(tail - 40))}px`;
+        }
 
         const timeline = gsap.timeline({
           defaults: { ease: 'none' },
@@ -672,7 +680,11 @@ export class HeroComponent implements AfterViewInit, OnDestroy {
         if (wide) timeline.fromTo(robot, { '--gap': '0%' }, { '--gap': '55%', duration: 0.5, ease: 'power2.in' }, 0.45);
         else timeline.fromTo(robot, { opacity: 1, scale: 1.06 }, { opacity: 0, scale: 1.3, duration: 0.4, ease: 'power2.in' }, 0.5);
         timeline
-          .fromTo(this.reveal().nativeElement, { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.3 }, 0.6);
+          .fromTo(reveal, { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.3 }, 0.6);
+
+        return () => {
+          hero.style.marginBottom = '';
+        };
       },
     );
 
