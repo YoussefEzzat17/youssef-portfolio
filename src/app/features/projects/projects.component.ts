@@ -92,7 +92,7 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
         <div #spot class="spot">
           <div class="spot__inner container mx-auto px-6">
             <div class="spot__copy">
-              <h3 class="spot__title font-display font-bold text-text-main">From phone to desktop.</h3>
+              <h3 class="spot__title spot__title--copy font-display font-bold text-text-main">From phone to desktop.</h3>
               <p class="spot__lede text-text-muted">{{ lab.description }}</p>
               <ul class="spot__features">
                 @for (feature of spotFeatures; track feature) {
@@ -106,6 +106,11 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
             </div>
 
             <div #deviceCol class="spot__col">
+              <!-- Narrow screens pin this whole column, so it carries its own heading -->
+              <div class="spot__pin">
+                <h3 class="spot__title spot__title--pin font-display font-bold text-text-main">From phone to desktop.</h3>
+                <p class="spot__intro text-text-muted">One Angular app for every screen. Keep scrolling: the phone grows into a desktop.</p>
+              </div>
               <div #device class="device" aria-hidden="true">
                 <span #notch class="device__notch"></span>
                 <div class="device__chrome">
@@ -146,7 +151,10 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
                   </div>
                 </div>
               </div>
-              <p #spotCaption class="spot__caption">{{ labPhone[0].name }}</p>
+              <p class="spot__caption">
+                <strong #spotCaption>{{ labPhone[0].name }}</strong>
+                <span #spotNote>{{ labPhone[0].note }}</span>
+              </p>
             </div>
           </div>
         </div>
@@ -937,11 +945,23 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
     }
 
     .spot__caption {
+      display: grid;
+      gap: 0.2rem;
       margin-top: 1.25rem;
       text-align: center;
       font-size: 0.8125rem;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.02em;
       color: var(--text-muted);
+    }
+
+    .spot__caption strong {
+      font-size: 0.9375rem;
+      color: var(--text-main);
+    }
+
+    /* Narrow screens only: the pinned column's own heading */
+    .spot__pin {
+      display: none;
     }
 
     /* ── Phones and tablets: the same scenes, stacked ── */
@@ -1060,15 +1080,55 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
 
       .spot__inner {
         grid-template-columns: minmax(0, 1fr);
-        gap: 2rem;
+        gap: 2.5rem;
         min-height: 0;
-        padding-top: 4rem;
+        padding-top: 1rem;
         padding-bottom: 2rem;
       }
 
+      .spot__title--copy {
+        display: none;
+      }
+
+      /* The pinned column comes first: heading, a line of explanation, the device. The
+         lede, features and buttons follow once it lets go. */
       .spot__col {
-        --phone-h: min(34rem, calc(100svh - 9rem));
-        min-height: calc(var(--phone-h) + 3.5rem);
+        --phone-h: min(34rem, calc(100svh - 21rem));
+        order: -1;
+        justify-content: flex-start;
+        min-height: calc(100svh - 5rem);
+      }
+
+      .spot__pin {
+        display: block;
+        margin-bottom: 1.25rem;
+        text-align: center;
+      }
+
+      .spot__title--pin {
+        margin-bottom: 0.5rem;
+        font-size: clamp(1.75rem, 7vw, 2.5rem);
+      }
+
+      .spot__intro {
+        max-width: 24rem;
+        margin: 0 auto;
+        font-size: 0.9375rem;
+        line-height: 1.5;
+      }
+
+      .spot__caption {
+        margin-top: 1rem;
+      }
+    }
+
+    @media (max-width: 1023px) and (max-height: 700px) {
+      .spot__col {
+        --phone-h: min(34rem, calc(100svh - 17rem));
+      }
+
+      .spot__intro {
+        display: none;
       }
     }
   `,
@@ -1098,6 +1158,7 @@ export class ProjectsComponent implements AfterViewInit, OnDestroy {
   private phoneStack = viewChild<ElementRef<HTMLElement>>('phoneStack');
   private deskStack = viewChild<ElementRef<HTMLElement>>('deskStack');
   private spotCaption = viewChild<ElementRef<HTMLElement>>('spotCaption');
+  private spotNote = viewChild<ElementRef<HTMLElement>>('spotNote');
   private listTrigger?: { start: number; end: number };
   private revertScenes?: () => void;
 
@@ -1254,20 +1315,20 @@ export class ProjectsComponent implements AfterViewInit, OnDestroy {
 
   /** Angular Lab pages shown on the phone, then on the desktop window. Names are the app's own pages. */
   readonly labPhone = [
-    { base: 'img/angular-lab/phone-home', name: 'Home' },
-    { base: 'img/angular-lab/phone-journey', name: 'Learning journey' },
-    { base: 'img/angular-lab/phone-dashboard', name: 'Dashboard' },
-    { base: 'img/angular-lab/phone-learn-signals', name: 'A lesson' },
-    { base: 'img/angular-lab/phone-exam', name: 'Final exam' },
+    { base: 'img/angular-lab/phone-home', name: 'Home', note: '34 interactive lessons in seven groups.' },
+    { base: 'img/angular-lab/phone-journey', name: 'Learning journey', note: 'A path from Newcomer to Angular Wizard, with XP.' },
+    { base: 'img/angular-lab/phone-dashboard', name: 'Dashboard', note: 'Your progress, with the next step one tap away.' },
+    { base: 'img/angular-lab/phone-learn-signals', name: 'A lesson', note: 'Animated diagrams and live examples.' },
+    { base: 'img/angular-lab/phone-exam', name: 'Final exam', note: '50 questions, 75 minutes, pass at 70%.' },
   ];
   readonly labDesk = [
-    { base: 'img/angular-lab/desktop-home', name: 'Home' },
-    { base: 'img/angular-lab/desktop-journey', name: 'Learning journey' },
-    { base: 'img/angular-lab/desktop-dashboard', name: 'Dashboard' },
-    { base: 'img/angular-lab/desktop-learn-signals', name: 'A lesson' },
-    { base: 'img/angular-lab/desktop-workspace', name: 'Code workspace' },
-    { base: 'img/angular-lab/desktop-exam', name: 'Final exam' },
-    { base: 'img/angular-lab/desktop-certificate', name: 'Certificate, with a QR code anyone can verify' },
+    { base: 'img/angular-lab/desktop-home', name: 'Home', note: 'The same app on a desktop: more room, same lessons.' },
+    { base: 'img/angular-lab/desktop-journey', name: 'Learning journey', note: 'A path from Newcomer to Angular Wizard, with XP.' },
+    { base: 'img/angular-lab/desktop-dashboard', name: 'Dashboard', note: 'Your progress, with the next step one click away.' },
+    { base: 'img/angular-lab/desktop-learn-signals', name: 'A lesson', note: 'Animated diagrams and live examples.' },
+    { base: 'img/angular-lab/desktop-workspace', name: 'Code workspace', note: 'Build a Task Board in an in-browser code editor.' },
+    { base: 'img/angular-lab/desktop-exam', name: 'Final exam', note: '50 questions, 75 minutes, pass at 70%.' },
+    { base: 'img/angular-lab/desktop-certificate', name: 'Certificate', note: 'A QR code lets anyone verify it.' },
   ];
 
   /** The spotlight lists two headline features plus the certificate. */
@@ -1321,7 +1382,8 @@ export class ProjectsComponent implements AfterViewInit, OnDestroy {
     const phoneStack = this.phoneStack()?.nativeElement;
     const deskStack = this.deskStack()?.nativeElement;
     const caption = this.spotCaption()?.nativeElement;
-    if (!stage || !spot || !device || !col || !notch || !phoneStack || !deskStack || !caption) return;
+    const note = this.spotNote()?.nativeElement;
+    if (!stage || !spot || !device || !col || !notch || !phoneStack || !deskStack || !caption || !note) return;
 
     // The layout changes at 1024px; so does the scene, and matchMedia rebuilds it on resize.
     const mm = gsap.matchMedia(this.host.nativeElement);
@@ -1342,7 +1404,7 @@ export class ProjectsComponent implements AfterViewInit, OnDestroy {
       // normally and only the device pins, mid-screen. The room it has must match
       // --phone-h in the styles.
       const rem = () => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-      const room = () => window.innerHeight - (wide ? 13 : 9) * rem();
+      const room = () => window.innerHeight - (wide ? 13 : window.innerHeight <= 700 ? 17 : 21) * rem();
       const phoneH = () => Math.min(34 * rem(), room());
       const phoneW = () => phoneH() * 0.47;
       const deskW = () => Math.min(col.clientWidth, 42 * rem(), room() * 1.45);
@@ -1358,13 +1420,16 @@ export class ProjectsComponent implements AfterViewInit, OnDestroy {
         list[next]?.classList.add('is-on');
         return next;
       };
-      const labels = { phone: this.labPhone.map((s) => s.name), desk: this.labDesk.map((s) => s.name) };
+      const labels = { phone: this.labPhone, desk: this.labDesk };
       const update = (p: number) => {
         phoneOn = show(phones, phoneOn, Math.min(phones.length - 1, Math.floor((p / 0.4) * phones.length)));
         const d = p < 0.62 ? 0 : Math.min(desks.length - 1, Math.floor(((p - 0.62) / 0.38) * desks.length));
         deskOn = show(desks, deskOn, d);
-        const text = p < 0.5 ? labels.phone[phoneOn] : labels.desk[deskOn];
-        if (caption.textContent !== text) caption.textContent = text;
+        const now = p < 0.5 ? labels.phone[phoneOn] : labels.desk[deskOn];
+        if (caption.textContent !== now.name) {
+          caption.textContent = now.name;
+          note.textContent = now.note;
+        }
       };
 
       gsap
@@ -1372,7 +1437,7 @@ export class ProjectsComponent implements AfterViewInit, OnDestroy {
           defaults: { ease: 'none' },
           scrollTrigger: {
             trigger: wide ? spot : col,
-            start: wide ? 'top top' : 'center center',
+            start: wide ? 'top top' : () => `top ${4.5 * rem()}px`,
             end: wide ? '+=300%' : '+=260%',
             scrub: 0.5,
             pin: wide ? true : col,

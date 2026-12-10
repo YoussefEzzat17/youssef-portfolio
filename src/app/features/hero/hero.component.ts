@@ -123,6 +123,8 @@ interface SplineApp {
 
     .hero-grid {
       display: grid;
+      /* minmax(0, ...): the robot box is wider than the screen on phones and must not stretch the column */
+      grid-template-columns: minmax(0, 1fr);
       align-items: center;
       gap: 3rem;
       padding-top: 7rem;
@@ -202,8 +204,9 @@ interface SplineApp {
       z-index: 1;
       justify-self: center;
       align-self: end;
-      width: min(100%, 30rem);
+      width: min(118vw, 36rem, calc(100svh * 1.05));
       aspect-ratio: 0.97;
+      margin-top: -2.5rem;
       margin-bottom: -5rem;
       transform-origin: 50% 100%;
       pointer-events: none;
@@ -339,18 +342,25 @@ interface SplineApp {
     }
 
     /* Copy left, robot right: desktops, and landscape tablets or short windows too,
-       where a stacked layout would push the robot below the fold. */
+       where a stacked layout would push the robot below the fold. The robot is out of the
+       grid, anchored to the hero's bottom edge and as tall as the screen allows (up to the
+       navbar), centred on the right-hand side. It may spill over the copy column's empty
+       margin: it ignores the pointer. The grid stops being positioned so the robot is placed
+       against the hero itself, not the centred container. */
     @media (min-width: 1024px), (min-width: 700px) and (orientation: landscape) {
       .hero-grid {
+        position: static;
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
         gap: clamp(2rem, 4vw, 4rem);
       }
 
       .robot-spline {
-        grid-column: 2;
-        grid-row: 1;
-        width: min(calc((100svh - 7.1rem) * 0.97), 56vw);
-        max-width: 100%;
+        --rw: min(calc((100svh - 4.5rem) * 0.97), 56vw);
+        position: absolute;
+        left: 72%;
+        bottom: 0;
+        width: var(--rw);
+        margin: 0 0 0 calc(var(--rw) / -2);
       }
     }
 
@@ -367,11 +377,18 @@ interface SplineApp {
         padding-top: 6rem;
         gap: 1.5rem;
       }
+
+      .hero-reveal {
+        top: 50svh;
+        width: 88vw;
+        max-width: max-content;
+        text-align: center;
+      }
     }
 
     @media (min-width: 640px) and (max-width: 1023px) and (orientation: portrait) {
       .robot-spline {
-        width: min(100%, 36rem);
+        width: min(100vw, 40rem);
       }
     }
 
@@ -412,7 +429,7 @@ export class HeroComponent implements AfterViewInit, OnDestroy {
   ngAfterViewInit() {
     if (typeof window === 'undefined') return;
     this.motion.whenReady().then((kit) => {
-      if (!kit || this.destroyed || !this.motion.isDesktop) return;
+      if (!kit || this.destroyed) return;
       this.buildScene(kit.gsap);
     });
     if (canUseSpline()) this.ngZone.runOutsideAngular(() => this.loadSpline());
@@ -539,45 +556,71 @@ export class HeroComponent implements AfterViewInit, OnDestroy {
   }
 
   /**
-   * Desktop scroll scene, pinned for 110% of a screen: the copy slides off, the robot
-   * moves to the centre, rises clear of the bottom edge and grows a little, then splits down the middle (a gap opens
-   * in its mask) to reveal the line behind it, which stays until About scrolls in.
+   * Scroll scene, pinned for most of a screen: the copy slides off, the robot rises
+   * clear of the bottom edge (and its cut-off legs fade), then splits down the middle
+   * (a gap opens in its mask) to reveal the line behind it, which stays until About
+   * scrolls in. Wide screens slide the copy left and centre the robot; narrow ones, where
+   * the robot sits under the text, slide the copy up and lift the robot to the middle of
+   * the screen. matchMedia rebuilds it when the layout changes.
    */
   private buildScene(gsap: typeof import('gsap').gsap) {
-    const ctx = gsap.context(() => {
-      const robot = this.splineWrap().nativeElement;
-      // How far the robot must travel to sit in the middle of the stage.
-      const toCentre = () => {
-        const box = robot.getBoundingClientRect();
-        return window.innerWidth / 2 - (box.left + box.width / 2);
-      };
+    const hero = this.hero().nativeElement;
+    const robot = this.splineWrap().nativeElement;
+    const mm = gsap.matchMedia(hero);
 
-      const timeline = gsap.timeline({
-        defaults: { ease: 'none' },
-        scrollTrigger: {
-          trigger: this.hero().nativeElement,
-          start: 'top top',
-          end: '+=110%',
-          scrub: 0.6,
-          pin: true,
-          invalidateOnRefresh: true,
-        },
-      });
+    mm.add(
+      {
+        wide: '(min-width: 1024px), (min-width: 700px) and (orientation: landscape)',
+        narrow: '(max-width: 1023px) and (orientation: portrait), (max-width: 699px)',
+      },
+      (context) => {
+        const wide = !!context.conditions?.['wide'];
+        // How far the robot must travel to sit in the middle of the stage.
+        const toCentre = () => {
+          const box = robot.getBoundingClientRect();
+          return window.innerWidth / 2 - (box.left + box.width / 2);
+        };
+        // Narrow: from where it stands under the text to the middle of the screen.
+        const lift = () => {
+          const parent = robot.offsetParent as HTMLElement | null;
+          const top = robot.offsetTop + (parent?.offsetTop ?? 0);
+          return window.innerHeight / 2 - (top + robot.offsetHeight / 2);
+        };
 
-      // Explicit starts on every axis: GSAP must not fold any live CSS value into its own.
-      timeline
-        .fromTo(this.copy().nativeElement, { x: 0, y: 0, opacity: 1 }, { x: -90, opacity: 0, duration: 0.3 }, 0)
-        .fromTo(this.cue().nativeElement, { opacity: 1 }, { opacity: 0, duration: 0.15 }, 0)
-        .fromTo(
-          robot,
-          { x: 0, y: 0, scale: 1, '--fade': '0%' },
-          { x: toCentre, y: () => -window.innerHeight * 0.12, scale: 1.1, '--fade': '22%', duration: 0.4, ease: 'power2.inOut' },
-          0,
-        )
-        .fromTo(robot, { '--gap': '0%' }, { '--gap': '55%', duration: 0.5, ease: 'power2.in' }, 0.45)
-        .fromTo(this.reveal().nativeElement, { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.3 }, 0.6);
-    }, this.hero().nativeElement);
+        const timeline = gsap.timeline({
+          defaults: { ease: 'none' },
+          scrollTrigger: {
+            trigger: hero,
+            start: 'top top',
+            end: wide ? '+=110%' : '+=100%',
+            scrub: 0.6,
+            pin: true,
+            invalidateOnRefresh: true,
+          },
+        });
 
-    this.revertScene = () => ctx.revert();
+        // Explicit starts on every axis: GSAP must not fold any live CSS value into its own.
+        timeline
+          .fromTo(
+            this.copy().nativeElement,
+            { x: 0, y: 0, opacity: 1 },
+            wide ? { x: -90, opacity: 0, duration: 0.3 } : { y: -90, opacity: 0, duration: 0.3 },
+            0,
+          )
+          .fromTo(this.cue().nativeElement, { opacity: 1 }, { opacity: 0, duration: 0.15 }, 0)
+          .fromTo(
+            robot,
+            { x: 0, y: 0, scale: 1, '--fade': '0%' },
+            wide
+              ? { x: toCentre, y: () => -window.innerHeight * 0.04, scale: 1.05, '--fade': '20%', duration: 0.4, ease: 'power2.inOut' }
+              : { y: lift, scale: 1.06, '--fade': '22%', duration: 0.45, ease: 'power2.inOut' },
+            0,
+          )
+          .fromTo(robot, { '--gap': '0%' }, { '--gap': '55%', duration: 0.5, ease: 'power2.in' }, 0.45)
+          .fromTo(this.reveal().nativeElement, { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.3 }, 0.6);
+      },
+    );
+
+    this.revertScene = () => mm.revert();
   }
 }
