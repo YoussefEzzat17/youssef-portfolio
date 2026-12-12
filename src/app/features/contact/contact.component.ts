@@ -183,6 +183,11 @@ import { MotionService } from '../../core/services/motion.service';
               class="lg:w-2/3 bg-bg-main p-8 md:p-12 rounded-3xl border border-border-main shadow-xl"
             >
               <form [formGroup]="contactForm" (ngSubmit)="onSubmit()" class="space-y-6">
+                <!-- Honeypot: off-screen and out of the tab order, so only bots fill it. -->
+                <div class="absolute -left-[9999px] h-0 w-0 overflow-hidden" aria-hidden="true">
+                  <label for="contact-website">Leave this field empty</label>
+                  <input id="contact-website" type="text" formControlName="website" tabindex="-1" autocomplete="off" />
+                </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <!-- Name Field -->
                   <div class="space-y-2">
@@ -447,6 +452,7 @@ export class ContactComponent implements AfterViewInit, OnDestroy {
       email: ['', [Validators.required, Validators.email]],
       subject: ['', Validators.required],
       message: ['', [Validators.required, Validators.minLength(10)]],
+      website: [''],
     });
   }
 

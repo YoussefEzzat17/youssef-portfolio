@@ -102,6 +102,7 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
               <div class="showcase__actions">
                 <app-button variant="primary" size="md" (click)="openLink(lab.demo)">{{ lab.demoLabel }}</app-button>
                 <app-button variant="outline" size="md" (click)="openLink(lab.github)">{{ lab.sourceLabel }}</app-button>
+                <a class="spot__case" href="/work/angular-lab">Read the case study &rarr;</a>
               </div>
             </div>
 
@@ -806,6 +807,20 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
       flex-wrap: wrap;
       gap: 0.5rem;
       margin-top: 1rem;
+    }
+
+    .spot__case {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.5rem 0.4rem;
+      font-size: 0.9375rem;
+      font-weight: 600;
+      color: var(--primary-500);
+      transition: color 0.2s;
+    }
+
+    .spot__case:hover {
+      color: var(--text-main);
     }
 
     /* ── Browser frame with screenshots that wipe in over each other ── */

@@ -16,6 +16,7 @@ import { MotionService } from './core/services/motion.service';
 import { SectionDividerComponent } from './shared/components/section-divider/section-divider.component';
 import { ScrollRulerComponent } from './shared/components/scroll-ruler/scroll-ruler.component';
 import { IntroComponent } from './shared/components/intro/intro.component';
+import { CaseStudyComponent } from './features/case-study/case-study.component';
 
 @Component({
   selector: 'app-root',
@@ -33,6 +34,7 @@ import { IntroComponent } from './shared/components/intro/intro.component';
     SectionDividerComponent,
     ScrollRulerComponent,
     IntroComponent,
+    CaseStudyComponent,
   ],
   template: `
     <div class="min-h-screen bg-bg-main selection:bg-primary-600/30 relative">
@@ -41,7 +43,9 @@ import { IntroComponent } from './shared/components/intro/intro.component';
       <!-- Global tsparticles container -->
       <div id="tsparticles" class="fixed inset-0 z-0 pointer-events-none"></div>
 
-      @if (notFound) {
+      @if (caseStudy) {
+        <app-case-study />
+      } @else if (notFound) {
         <!-- Any address other than the home page: the host serves this app for every path. -->
         <app-intro />
         <main id="main" tabindex="-1" class="outline-none relative z-10 min-h-[100svh] flex flex-col items-center justify-center gap-6 px-6 text-center">
@@ -96,8 +100,11 @@ import { IntroComponent } from './shared/components/intro/intro.component';
 export class App implements OnInit, AfterViewInit, OnDestroy {
   showBackToTop = signal(false);
   /** The portfolio is one page; every other path gets the not-found view. */
-  readonly notFound =
-    typeof location !== 'undefined' && location.protocol.startsWith('http') && !['/', '/index.html'].includes(location.pathname);
+  private readonly path =
+    typeof location !== 'undefined' && location.protocol.startsWith('http') ? location.pathname.replace(/\/+$/, '') || '/' : '/';
+  /** Pages: the home page, the Angular Lab case study; every other path is not found. */
+  readonly caseStudy = this.path === '/work/angular-lab';
+  readonly notFound = !this.caseStudy && !['/', '/index.html'].includes(this.path);
   private meta = inject(Meta);
   private ngZone = inject(NgZone);
   private motion = inject(MotionService);
@@ -123,6 +130,15 @@ export class App implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngOnInit() {
+    if (this.caseStudy) {
+      this.seoService.setMetaTags({
+        title: 'Angular Lab case study',
+        description:
+          'How I built Angular Lab: 34 interactive lessons, an in-browser editor and a certified exam, in English and Arabic.',
+        keywords: 'Angular, case study, Spring Boot, Arabic, e-learning',
+      });
+      return;
+    }
     if (this.notFound) {
       this.meta.updateTag({ name: 'robots', content: 'noindex' });
       document.title = 'Page not found | Youssef Ezzat';
