@@ -56,7 +56,7 @@ import { MotionService } from '../../core/services/motion.service';
                     >
                     <a
                       href="mailto:ezzatyoussef79@gmail.com"
-                      class="font-medium hover:text-primary-600 transition-colors"
+                      class="inline-block -my-1 py-1 font-medium hover:text-primary-600 transition-colors"
                       >ezzatyoussef79&#64;gmail.com</a
                     >
                   </div>

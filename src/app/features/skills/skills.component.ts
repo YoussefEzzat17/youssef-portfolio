@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, ElementRef, NgZone, OnDestroy, inject, viewChild, viewChildren } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, NgZone, OnDestroy, inject, signal, viewChild, viewChildren } from '@angular/core';
 import { MotionService } from '../../core/services/motion.service';
 
 interface Skill {
@@ -47,7 +47,7 @@ interface Ring {
               <ul #track class="orbit__track" [class.is-orbit]="ring3d" [attr.aria-label]="ring.label">
                 @for (skill of ring.skills; track skill.name) {
                   <li #item class="orbit__item">
-                    <img [src]="skill.icon" [class.is-mono]="skill.mono" alt="" width="56" height="56" loading="lazy" decoding="async" />
+                    <img [attr.src]="iconsWanted() ? skill.icon : null" [class.is-mono]="skill.mono" alt="" width="56" height="56" decoding="async" />
                     <span class="orbit__name">{{ skill.name }}</span>
                   </li>
                 }
@@ -200,133 +200,136 @@ export class SkillsComponent implements AfterViewInit, OnDestroy {
   private items = viewChildren<ElementRef<HTMLElement>>('item');
 
   readonly ring3d = typeof window !== 'undefined' && !this.motion.prefersReducedMotion;
+  /** The icons load once the section is about a screen away, so they never compete with the hero. */
+  readonly iconsWanted = signal(typeof IntersectionObserver === 'undefined');
+  private iconWatch?: IntersectionObserver;
   private revert?: () => void;
 
   row1: Skill[] = [
     {
       name: 'Angular',
-      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/angular/angular-original.svg',
+      icon: 'img/skills/angular-original.svg',
     },
     {
       name: 'React',
-      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/react/react-original.svg',
+      icon: 'img/skills/react-original.svg',
     },
     {
       name: 'Next.js',
-      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/nextjs/nextjs-original.svg',
+      icon: 'img/skills/nextjs-original.svg',
     },
     {
       name: 'JavaScript',
-      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/javascript/javascript-original.svg',
+      icon: 'img/skills/javascript-original.svg',
     },
     {
       name: 'TypeScript',
-      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/typescript/typescript-original.svg',
+      icon: 'img/skills/typescript-original.svg',
     },
     {
       name: 'HTML5',
-      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/html5/html5-original.svg',
+      icon: 'img/skills/html5-original.svg',
     },
     {
       name: 'CSS3',
-      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/css3/css3-original.svg',
+      icon: 'img/skills/css3-original.svg',
     },
     {
       name: 'Tailwind',
-      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/tailwindcss/tailwindcss-original.svg',
+      icon: 'img/skills/tailwindcss-original.svg',
     },
     {
       name: 'Bootstrap',
-      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/bootstrap/bootstrap-original.svg',
+      icon: 'img/skills/bootstrap-original.svg',
     },
     {
       name: 'Sass',
-      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/sass/sass-original.svg',
+      icon: 'img/skills/sass-original.svg',
     },
   ];
 
   row2: Skill[] = [
     {
       name: 'Node.js',
-      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/nodejs/nodejs-original.svg',
+      icon: 'img/skills/nodejs-original.svg',
     },
     {
       name: 'Express',
-      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/express/express-original.svg',
+      icon: 'img/skills/express-original.svg',
       mono: true,
     },
     {
       name: 'Java',
-      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/java/java-original.svg',
+      icon: 'img/skills/java-original.svg',
     },
     {
       name: 'Spring Boot',
-      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/spring/spring-original.svg',
+      icon: 'img/skills/spring-original.svg',
     },
     {
       name: 'Vite',
-      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/vite/vite-original.svg',
+      icon: 'img/skills/vite-original.svg',
     },
     {
       name: 'Axios',
-      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/axios/axios-plain.svg',
+      icon: 'img/skills/axios-plain.svg',
     },
     {
       name: 'Redux',
-      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/redux/redux-original.svg',
+      icon: 'img/skills/redux-original.svg',
     },
     {
       name: 'Git',
-      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/git/git-original.svg',
+      icon: 'img/skills/git-original.svg',
     },
     {
       name: 'GitHub',
-      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/github/github-original.svg',
+      icon: 'img/skills/github-original.svg',
       mono: true,
     },
     {
       name: 'Figma',
-      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/figma/figma-original.svg',
+      icon: 'img/skills/figma-original.svg',
     },
     {
       name: 'NPM',
-      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/npm/npm-original-wordmark.svg',
+      icon: 'img/skills/npm-original-wordmark.svg',
     },
   ];
 
   row3: Skill[] = [
     {
       name: 'MongoDB',
-      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/mongodb/mongodb-original.svg',
+      icon: 'img/skills/mongodb-original.svg',
     },
     {
       name: 'PostgreSQL',
-      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/postgresql/postgresql-original.svg',
+      icon: 'img/skills/postgresql-original.svg',
     },
     {
       name: 'MySQL',
-      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/mysql/mysql-original.svg',
+      icon: 'img/skills/mysql-original.svg',
     },
     {
       name: 'Webpack',
-      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/webpack/webpack-original.svg',
+      icon: 'img/skills/webpack-original.svg',
     },
     {
       name: 'Jest',
-      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/jest/jest-plain.svg',
+      icon: 'img/skills/jest-plain.svg',
     },
     {
       name: 'Framer Motion',
-      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/framermotion/framermotion-original.svg',
+      icon: 'img/skills/framermotion-original.svg',
       mono: true,
     },
     {
       name: 'Postman',
-      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/postman/postman-original.svg',
+      icon: 'img/skills/postman-original.svg',
     },
     {
       name: 'Jira',
-      icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/jira/jira-original.svg',
+      icon: 'img/skills/jira-original.svg',
     },
   ];
 
@@ -337,6 +340,17 @@ export class SkillsComponent implements AfterViewInit, OnDestroy {
   ];
 
   ngAfterViewInit() {
+    if (!this.iconsWanted()) {
+      this.iconWatch = new IntersectionObserver(
+        (entries) => {
+          if (!entries.some((entry) => entry.isIntersecting)) return;
+          this.iconWatch?.disconnect();
+          this.ngZone.run(() => this.iconsWanted.set(true));
+        },
+        { rootMargin: '100% 0px' },
+      );
+      this.iconWatch.observe(this.stage().nativeElement);
+    }
     if (!this.ring3d) return;
     this.ngZone.runOutsideAngular(() => {
       // Place the rings at once, so there is no jump when the motion stack arrives.
@@ -382,6 +396,7 @@ export class SkillsComponent implements AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy() {
+    this.iconWatch?.disconnect();
     window.removeEventListener('resize', this.onResize);
     this.revert?.();
   }

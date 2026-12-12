@@ -80,9 +80,11 @@ import { RevealDirective } from '../../shared/directives/reveal.directive';
           <!-- Content side -->
           <div appReveal direction="right" class="lg:w-1/2">
             <h2 #headline class="text-4xl md:text-5xl mb-8 font-display font-bold leading-[1.2]">
-              <span class="about__word"><span>Crafting</span></span>
-              <span class="about__word"><span>seamless</span></span> <br />
-              <span class="about__word"
+              <!-- The template drops the spaces between the word masks, so screen readers get the line from here. -->
+              <span class="sr-only">Crafting seamless digital experiences.</span>
+              <span class="about__word" aria-hidden="true"><span>Crafting</span></span>
+              <span class="about__word" aria-hidden="true"><span>seamless</span></span> <br />
+              <span class="about__word" aria-hidden="true"
                 ><span class="about__grad text-transparent bg-clip-text bg-gradient-to-r from-primary-400 to-purple-500"
                   >digital experiences.</span
                 ></span

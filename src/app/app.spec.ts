@@ -29,6 +29,8 @@ describe('App', () => {
 
   it('renders the name in the hero heading without a loading screen', async () => {
     const fixture = TestBed.createComponent(App);
+    // The page sits in an @if (the not-found switch), so it needs a change-detection pass.
+    fixture.detectChanges();
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('h1')?.textContent).toContain('Youssef Ezzat');

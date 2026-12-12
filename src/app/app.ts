@@ -1,5 +1,6 @@
 import { Component, signal, OnInit, AfterViewInit, OnDestroy, NgZone, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Meta } from '@angular/platform-browser';
 import type { Engine } from 'tsparticles-engine';
 import { NavbarComponent } from './features/navbar/navbar.component';
 import { HeroComponent } from './features/hero/hero.component';
@@ -40,6 +41,16 @@ import { IntroComponent } from './shared/components/intro/intro.component';
       <!-- Global tsparticles container -->
       <div id="tsparticles" class="fixed inset-0 z-0 pointer-events-none"></div>
 
+      @if (notFound) {
+        <!-- Any address other than the home page: the host serves this app for every path. -->
+        <app-intro />
+        <main id="main" tabindex="-1" class="outline-none relative z-10 min-h-[100svh] flex flex-col items-center justify-center gap-6 px-6 text-center">
+          <p class="font-display font-bold text-7xl md:text-8xl text-primary-600 dark:text-primary-400">404</p>
+          <h1 class="font-display font-bold text-3xl md:text-4xl text-text-main">This page does not exist.</h1>
+          <p class="max-w-md text-text-muted">The link may be old or mistyped. Everything lives on the home page.</p>
+          <a href="/" class="rounded-full bg-primary-600 px-6 py-3 font-medium text-white transition-colors hover:bg-primary-700">Back to the portfolio</a>
+        </main>
+      } @else {
       <app-navbar />
       <app-scroll-ruler />
       <app-intro />
@@ -62,6 +73,7 @@ import { IntroComponent } from './shared/components/intro/intro.component';
       </main>
 
       <app-footer />
+      }
 
       <!-- Back to Top -->
       @if (showBackToTop()) {
@@ -83,6 +95,10 @@ import { IntroComponent } from './shared/components/intro/intro.component';
 })
 export class App implements OnInit, AfterViewInit, OnDestroy {
   showBackToTop = signal(false);
+  /** The portfolio is one page; every other path gets the not-found view. */
+  readonly notFound =
+    typeof location !== 'undefined' && location.protocol.startsWith('http') && !['/', '/index.html'].includes(location.pathname);
+  private meta = inject(Meta);
   private ngZone = inject(NgZone);
   private motion = inject(MotionService);
   private particlesEngine?: Engine;
@@ -107,6 +123,11 @@ export class App implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngOnInit() {
+    if (this.notFound) {
+      this.meta.updateTag({ name: 'robots', content: 'noindex' });
+      document.title = 'Page not found | Youssef Ezzat';
+      return;
+    }
     this.seoService.setMetaTags({
       title: 'Frontend Developer',
       description:

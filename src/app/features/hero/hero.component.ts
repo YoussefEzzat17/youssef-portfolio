@@ -135,6 +135,17 @@ interface SplineApp {
     </section>
   `,
   styles: `
+    /* Wide screens: the room the pinned scroll scene scrolls through is reserved here, in CSS,
+       so the sections below already sit where they will be when the motion code arrives
+       (ScrollTrigger runs with pinSpacing off there). Otherwise About jumps down on load. */
+    @media (prefers-reduced-motion: no-preference) and (min-width: 1024px),
+      (prefers-reduced-motion: no-preference) and (min-width: 700px) and (orientation: landscape) {
+      :host {
+        display: block;
+        padding-bottom: 110vh;
+      }
+    }
+
     .hero-stage {
       display: flex;
       align-items: stretch;
@@ -655,6 +666,7 @@ export class HeroComponent implements AfterViewInit, OnDestroy {
             end: wide ? '+=110%' : '+=100%',
             scrub: 0.6,
             pin: true,
+            pinSpacing: !wide,
             invalidateOnRefresh: true,
           },
         });
