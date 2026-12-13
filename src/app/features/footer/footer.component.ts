@@ -28,7 +28,6 @@ import { CommonModule } from '@angular/common';
             <a class="text-text-muted hover:text-primary-500 transition-colors" href="Youssef-Ezzat.pdf" download>Download CV</a>
           </nav>
         </div>
-        <p class="mt-8 text-center text-xs text-text-muted">Built with Angular, Tailwind, GSAP and Spline</p>
       </div>
     </footer>
   `,
